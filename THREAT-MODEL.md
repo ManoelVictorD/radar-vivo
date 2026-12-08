@@ -113,11 +113,18 @@ simplesmente não existe neste projeto.
    tinha monitoramento (A28) nem os documentos de teste adversário
    (A21) e resposta a incidente (A26). **APLICADO:** workflow
    `.github/workflows/uptime.yml` (check horário do Pages + bundle,
-   issue de alerta automática, sem Action de terceiros — fora do
-   `actions.lock` por não usar nenhuma), `docs/TESTE-ADVERSARIO.md`
+   issue de alerta automática, sem Action de terceiros — entrada de
+   lista vazia no `actions.lock`, obrigatória para o `--verify` passar), `docs/TESTE-ADVERSARIO.md`
    (41 vetores, nenhum burlado) e `docs/INCIDENT-RESPONSE.md`
-   (quem/contenção/prazos/comunicação/post-mortem). Verificação do
-   workflow: disparo manual após o push + checagem do run.
+   (quem/contenção/prazos/comunicação/post-mortem). **Correção na
+   mesma passada (regra 23):** o primeiro push (11e3d67) deixou o CI
+   vermelho no job `Verificar actions.lock` — o `gh actions-lock
+   --verify` exige entrada no lockfile para TODO workflow, inclusive
+   o uptime.yml, que não usa nenhuma Action. **CORRIGIDO:** entrada
+   `'.github/workflows/uptime.yml': []` no `actions.lock` (lista vazia,
+   formato idêntico ao gerado pelo `gh actions-lock`). Verificação do
+   workflow: disparo manual após o push + checagem do run; re-verificado
+   no CI do commit de correção.
 
 ## Disposições do OSSF Scorecard (alertas de maturidade, não de vulnerabilidade)
 

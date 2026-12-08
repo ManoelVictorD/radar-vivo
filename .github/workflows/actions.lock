@@ -46,6 +46,13 @@ workflows:
         - 'actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d'
         - 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'
         - 'actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346'
+    # uptime.yml (2026-12-08): o workflow não usa NENHUMA Action de
+    # terceiros (só curl + gh pré-instalados), então a entrada é uma
+    # lista vazia — mas ela PRECISA existir: sem ela, o `gh actions-lock
+    # --verify` falha com "Not pinned .github/workflows/uptime.yml"
+    # (visto no CI do commit 11e3d67). Formato idêntico ao que o
+    # `gh actions-lock` gera para workflow sem actions.
+    '.github/workflows/uptime.yml': []
 dependencies:
     'actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae':
         ref: 'v5.0.5'
