@@ -23,7 +23,9 @@ const intlBRL = new Intl.NumberFormat('pt-BR', {
 /** R$ 18.400 (sem centavos — o painel mostra ordem de grandeza). */
 export function formatBRL(value: number): string {
   if (!Number.isFinite(value)) return 'R$ —';
-  return intlBRL.format(Math.round(value));
+  // -0 formataria como "-R$ 0" (sinal espúrio): normaliza para 0.
+  const rounded = Math.round(value);
+  return intlBRL.format(rounded === 0 ? 0 : rounded);
 }
 
 const intlNum = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

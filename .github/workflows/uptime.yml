@@ -1,0 +1,72 @@
+# Monitoramento de uptime do radar-vivo (baseline A28 — gratuito, sem serviço externo).
+#
+# POR QUE ESTE WORKFLOW EXISTE: sem monitoramento, uma queda do site no
+# GitHub Pages só é percebida quando alguém reclama. A baseline (A28)
+# exige uptime monitorado com alerta chegando ao Manoel. A alternativa
+# gratuita é este check agendado no GitHub Actions — sem UptimeRobot,
+# sem plano pago.
+#
+# O QUE ELE FAZ (toda hora, sem custo):
+#   1. Site publicado — GET https://manoelvictord.github.io/radar-vivo/
+#      (espera 200 E o marcador "Radar-vivo" no HTML — prova que o
+#      conteúdo voltou, não só que o servidor respondeu).
+#   2. Asset principal do build — GET do bundle JS referenciado no
+#      index (espera 200; prova que o deploy não ficou com asset
+#      quebrado — ex.: build novo com hash antigo).
+# SE ALGUM CHECK FALHAR: o job falha (visível em Actions + e-mail do
+# GitHub) E abre uma issue "Monitoramento: radar-vivo fora do ar"
+# (só uma por vez — se já houver uma aberta com o mesmo título, não
+# duplica).
+#
+# O QUE ELE NÃO COBRE (registrado com honestidade): o check prova que
+# o HTML e o bundle respondem, não que o painel renderiza no navegador
+# (WebGL, React, ECharts) — a verificação de render continua sendo o
+# teste headless/manual após cada deploy.
+#
+# SEGURANÇA: nenhuma credencial — só GETs públicos. Permissões mínimas
+# (contents: read + issues: write só para abrir a issue de alerta).
+# Nenhuma Action de terceiros — só curl + gh (pré-instalados no runner),
+# por isso este arquivo não entra no actions.lock.
+name: Monitoramento (uptime)
+
+on:
+  schedule:
+    - cron: "0 * * * *" # toda hora
+  workflow_dispatch: # manual, para testar
+
+permissions:
+  contents: read
+  issues: write # só para abrir a issue de alerta quando um check falha
+
+jobs:
+  uptime:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Site publicado responde 200 com conteúdo
+        run: |
+          body=$(curl -s --max-time 15 https://manoelvictord.github.io/radar-vivo/)
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 https://manoelvictord.github.io/radar-vivo/)
+          echo "Site: HTTP $code"
+          test "$code" = "200"
+          echo "$body" | grep -q "Radar-vivo" || (echo "ERRO: marcador 'Radar-vivo' ausente no HTML" && exit 1)
+
+      - name: Asset principal do build responde 200
+        run: |
+          asset=$(curl -s --max-time 15 https://manoelvictord.github.io/radar-vivo/ | grep -o '/radar-vivo/assets/index-[^"]*\.js' | head -1)
+          test -n "$asset" || (echo "ERRO: nenhum bundle JS encontrado no HTML" && exit 1)
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "https://manoelvictord.github.io${asset}")
+          echo "Bundle ${asset}: HTTP $code"
+          test "$code" = "200"
+
+      - name: Abrir issue de alerta (se ainda não houver uma aberta)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          titulo="Monitoramento: radar-vivo fora do ar"
+          abertas=$(gh issue list --search "$titulo in:title state:open" --json number --jq 'length')
+          if [ "$abertas" = "0" ]; then
+            gh issue create --title "$titulo" --body "O monitoramento horário falhou em $(date -u +%Y-%m-%dT%H:%M:%SZ). Ver o run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Checar: GitHub Pages e o workflow de deploy (pages.yml). Fechar a issue quando o site voltar (o próximo run verde confirma)."
+          else
+            echo "Já existe uma issue aberta de alerta — sem duplicar."
+          fi

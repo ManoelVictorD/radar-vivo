@@ -6,7 +6,7 @@
 
 | Ativo | Valor | Onde vive |
 |---|---|---|
-| Integridade da simulação (estado, KPIs, detecção de anomalia) | Alto — estado errado mostra a operação errada | `src/lib/simulation.ts`, `anomaly.ts` (funções puras, testadas — 48 testes) |
+| Integridade da simulação (estado, KPIs, detecção de anomalia) | Alto — estado errado mostra a operação errada | `src/lib/simulation.ts`, `anomaly.ts` (funções puras, testadas — 96 testes: 72 unitários + 23 de propriedade + 1 de regressão) |
 | Código e pipeline (repo, CI, Pages) | Médio — adulteração no deploy atinge todos os visitantes | GitHub (repo, Actions, Pages) |
 | Disponibilidade do painel | Médio — é a vitrine do projeto | GitHub Pages (estático, sem servidor próprio) |
 
@@ -33,14 +33,17 @@ simplesmente não existe neste projeto.
 
 | Camada | Controle |
 |---|---|
-| Cálculo | Motor puro e determinístico por semente; 72 testes automatizados, incluindo limites de KPI, teto de histórico/eventos, invariantes de região e validação fail-closed dos filtros (`src/lib/filters.ts` — velocidade/região/tipo forjados caem no padrão seguro) |
+| Cálculo | Motor puro e determinístico por semente; 96 testes automatizados (72 unitários + 23 de propriedade com fast-check, semente fixa + 1 de regressão), incluindo limites de KPI, teto de histórico/eventos, invariantes de região e validação fail-closed dos filtros (`src/lib/filters.ts` — velocidade/região/tipo forjados caem no padrão seguro) |
 | Entrada | Controles de lista fechada (pausa, velocidade, filtros) com validação fail-closed no código — `parseSpeed`/`parseRegionFilter`/`parseTypeFilter` só aceitam valores da lista permitida, resto cai no padrão (1x / todas / todos); mensagens da simulação nascem de templates internos e passam por `sanitizeText`; sem `eval`, sem `dangerouslySetInnerHTML` |
 | Navegador | CSP via `<meta>`; React escapa texto por padrão; nenhuma dependência externa em runtime (tudo empacotado via npm — sem CDN, sem SRI pendente) |
 | Dependências | Lockfile versionado; Dependabot (npm + Actions); `npm audit --audit-level=high` no CI (bloqueante); Trivy (HIGH/CRITICAL) no CI; Semgrep (SAST) no CI; ESLint + typecheck no CI |
 | Segredos | Nenhum segredo existe no projeto; Gitleaks com varredura de histórico completo no CI (bloqueante) |
 | Pipeline | CI com checkout de profundidade total (para o Gitleaks); Actions fixadas por SHA + `actions.lock`; deploy do Pages só via workflow com permissão mínima |
+| Disponibilidade | Monitoramento de uptime (`.github/workflows/uptime.yml`, A28): check horário do site (200 + marcador "Radar-vivo") e do bundle JS do build; falha abre issue de alerta (uma por vez) |
 | Privacidade | Sem analytics, sem rastreador; nada sai do navegador |
 | Dados | Dados sintéticos documentados (semente determinística; "SIMULADO" no topo da tela, no rodapé e no README); a v2 (dados ao vivo) vai rotular o que é simulado e o que é real |
+| Teste adversário | `docs/TESTE-ADVERSARIO.md` (A21): 41 vetores documentados — 24 de filtros forjados + 12 de fuzzing de propriedade + 5 manuais; nenhum burlado |
+| Resposta a incidente | `docs/INCIDENT-RESPONSE.md` (A26): quem age, contenção por cenário, prazos (crítico 24 h), comunicação e post-mortem |
 | Acessibilidade | Todo 3D tem equivalente legível (legenda, lista, feed em texto); foco visível; `prefers-reduced-motion` respeitado; `lang="pt-BR"` |
 
 ## Riscos aceitos (registrados, não ignorados)
@@ -83,7 +86,7 @@ simplesmente não existe neste projeto.
    08/12/2026). **CORRIGIDO:** o histórico inicial nasce com variação
    realista (±5% da amplitude, semente determinística) e o detalhe da
    anomalia descreve a direção pelo sinal do z-score. Verificado:
-   48/48 testes passam; o teste headless refeito mostra "Nenhuma
+   96/96 testes passam; o teste headless refeito mostra "Nenhuma
    anomalia ativa" no início. Teste de regressão em
    `tests/simulation.test.ts` ("histórico inicial tem variação
    realista").
@@ -99,6 +102,22 @@ simplesmente não existe neste projeto.
    Dependabot: GHSA-82fw e GHSA-qxg6 em `vitest`/`@vitest/mocker`)
    foi feito manualmente no mesmo commit. Verificado localmente:
    `typecheck` limpo e testes passando.
+8. **`formatBRL(-0)` renderizava "-R$ 0" (corrigido, 08/12/2026).**
+   Achado pelo teste de propriedade (fast-check, `tests/property.test.ts`):
+   `Math.round(-0)` devolve `-0` e o `Intl.NumberFormat` pt-BR coloca
+   o sinal antes do símbolo. **CORRIGIDO:** `formatBRL` normaliza
+   `-0` para `0` antes de formatar (`src/lib/format.ts`). Regressão
+   coberta por teste unitário (`tests/format.test.ts`) e pela
+   propriedade. Verificado: 96/96 testes passam.
+9. **Monitoramento de uptime + docs A21/A26 (08/12/2026).** O repo não
+   tinha monitoramento (A28) nem os documentos de teste adversário
+   (A21) e resposta a incidente (A26). **APLICADO:** workflow
+   `.github/workflows/uptime.yml` (check horário do Pages + bundle,
+   issue de alerta automática, sem Action de terceiros — fora do
+   `actions.lock` por não usar nenhuma), `docs/TESTE-ADVERSARIO.md`
+   (41 vetores, nenhum burlado) e `docs/INCIDENT-RESPONSE.md`
+   (quem/contenção/prazos/comunicação/post-mortem). Verificação do
+   workflow: disparo manual após o push + checagem do run.
 
 ## Disposições do OSSF Scorecard (alertas de maturidade, não de vulnerabilidade)
 
@@ -116,9 +135,14 @@ não ignorados:
 - **MaintainedID:** o repo foi criado em 07/12/2026 (1 dia na auditoria
   de 08/12) — o Scorecard exige 90 dias de histórico. Desaparece com o
   tempo; não há ação a tomar.
-- **FuzzingID:** não há integração com OSS-Fuzz nem fuzzer contínuo —
-  não aplicável a um painel estático de simulação; a cobertura é feita
-  por testes de propriedade (fast-check) e teste adversário.
+- **FuzzingID:** coberto por testes de propriedade com fast-check
+  (`tests/property.test.ts`, 23 propriedades, semente fixa 20261208):
+  fuzzing de strings arbitrárias nos parsers fail-closed, de valores
+  arbitrários nas funções de formatação/anomalia e de sementes
+  arbitrárias no motor de simulação (invariantes por 50 ticks). Não
+  há integração com OSS-Fuzz — não aplicável a um painel estático de
+  simulação; a cobertura é feita pelos testes de propriedade e pelo
+  teste adversário (`docs/TESTE-ADVERSARIO.md`).
 - **CIIBestPracticesID:** o projeto não tem o selo de melhores práticas
   da OpenSSF (CII). Pode ser buscado no futuro; não bloqueia nada.
 - **PinnedDependenciesID — `pipCommand` (resolvido, 08/12/2026):** o
