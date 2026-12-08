@@ -25,6 +25,7 @@ simplesmente não existe neste projeto.
 | Simulação confundida com operação real (não é ataque) | Tratar os dados sintéticos como se fossem a operação real de uma empresa | Média | Alto (decisão baseada em dado fictício) |
 | Dependência comprometida (supply chain) | Código malicioso num pacote npm (three, echarts e react são pacotes grandes) | Baixa–média | Alto |
 | Adulteração do deploy (Pages/Actions) | Commit malicioso ou Action comprometida | Baixa | Alto |
+| Valor forjado nos filtros (DOM) | Injetar `<option>` com valor fora da lista (ex.: velocidade `abc`/`0`/`9999`, região ou tipo inexistentes) via DevTools — velocidade NaN travava o relógio em intervalo 0 e região inválida esvaziava o feed | Baixa (exige acesso local ao DOM; o dano é no próprio navegador) | Baixo (trava/auto-DoS local do painel) |
 | XSS via texto da simulação | Texto renderizado como HTML sem escapar | Baixa (React escapa por padrão; `sanitizeText` remove `<>\"'&`) | Médio |
 | WebGL indisponível / quebrado | Navegador sem WebGL ou driver com falha | Média (headless, VM sem GPU) | Baixo (fallback com mensagem; resto do painel funciona) |
 
@@ -32,8 +33,8 @@ simplesmente não existe neste projeto.
 
 | Camada | Controle |
 |---|---|
-| Cálculo | Motor puro e determinístico por semente; 48 testes automatizados, incluindo limites de KPI, teto de histórico/eventos e invariantes de região |
-| Entrada | Não há entrada de usuário além dos controles (pausa, velocidade, filtros — valores de lista fechada); mensagens da simulação nascem de templates internos e passam por `sanitizeText`; sem `eval`, sem `dangerouslySetInnerHTML` |
+| Cálculo | Motor puro e determinístico por semente; 72 testes automatizados, incluindo limites de KPI, teto de histórico/eventos, invariantes de região e validação fail-closed dos filtros (`src/lib/filters.ts` — velocidade/região/tipo forjados caem no padrão seguro) |
+| Entrada | Controles de lista fechada (pausa, velocidade, filtros) com validação fail-closed no código — `parseSpeed`/`parseRegionFilter`/`parseTypeFilter` só aceitam valores da lista permitida, resto cai no padrão (1x / todas / todos); mensagens da simulação nascem de templates internos e passam por `sanitizeText`; sem `eval`, sem `dangerouslySetInnerHTML` |
 | Navegador | CSP via `<meta>`; React escapa texto por padrão; nenhuma dependência externa em runtime (tudo empacotado via npm — sem CDN, sem SRI pendente) |
 | Dependências | Lockfile versionado; Dependabot (npm + Actions); `npm audit --audit-level=high` no CI (bloqueante); Trivy (HIGH/CRITICAL) no CI; Semgrep (SAST) no CI; ESLint + typecheck no CI |
 | Segredos | Nenhum segredo existe no projeto; Gitleaks com varredura de histórico completo no CI (bloqueante) |
