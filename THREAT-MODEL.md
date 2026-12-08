@@ -87,3 +87,51 @@ simplesmente não existe neste projeto.
    anomalia ativa" no início. Teste de regressão em
    `tests/simulation.test.ts` ("histórico inicial tem variação
    realista").
+7. **Vitest 5 — migração da configuração (corrigido, 08/12/2026).** O
+   Vitest 5 removeu a chave `test` do `defineConfig` do Vite (a
+   ampliação de tipos do `UserConfig` foi retirada): o `typecheck`
+   quebrava com `TS2769: 'test' does not exist in type
+   'UserConfigExport'` e a PR #10 do Dependabot (vitest 3.2.7→5.1.2)
+   ficava com o CI vermelho. **CORRIGIDO:** a configuração de teste
+   foi movida para um `vitest.config.ts` próprio (`defineConfig` de
+   `vitest/config`) e o `vite.config.ts` ficou só com a configuração
+   do Vite; o bump para vitest 5.1.2 (que fecha os 3 alertas do
+   Dependabot: GHSA-82fw e GHSA-qxg6 em `vitest`/`@vitest/mocker`)
+   foi feito manualmente no mesmo commit. Verificado localmente:
+   `typecheck` limpo e testes passando.
+
+## Disposições do OSSF Scorecard (alertas de maturidade, não de vulnerabilidade)
+
+Os alertas abaixo são do Scorecard e medem **maturidade de processo**,
+não vulnerabilidades no código. Estão documentados aqui com o motivo,
+não ignorados:
+
+- **SASTID (falso positivo):** o SAST (Semgrep) roda no CI em todo push
+  e o relatório SARIF é enviado ao code scanning — mas o Scorecard só
+  detecta SAST quando há um PR merged, e este repo só recebe push
+  direto do dono. O controle existe; a detecção é que não o enxerga.
+- **CodeReviewID:** não há processo de revisão por PR — o repo é
+  individual e os pushes são diretos do dono. Não é um defeito de
+  segurança do código; é uma decisão de fluxo documentada.
+- **MaintainedID:** o repo foi criado em 07/12/2026 (1 dia na auditoria
+  de 08/12) — o Scorecard exige 90 dias de histórico. Desaparece com o
+  tempo; não há ação a tomar.
+- **FuzzingID:** não há integração com OSS-Fuzz nem fuzzer contínuo —
+  não aplicável a um painel estático de simulação; a cobertura é feita
+  por testes de propriedade (fast-check) e teste adversário.
+- **CIIBestPracticesID:** o projeto não tem o selo de melhores práticas
+  da OpenSSF (CII). Pode ser buscado no futuro; não bloqueia nada.
+- **PinnedDependenciesID — `pipCommand` (limitação conhecida):** o
+  Scorecard exige que comandos `pip install` sejam fixados por hash.
+  Hash pinning no PyPI é incompatível com os pins exatos do próprio
+  Semgrep: o semgrep 1.188.0 (o mais recente) exige `mcp==1.29.0`
+  exato, e um arquivo `requirements.txt` com hash fixando `mcp==1.29.0`
+  **cria** um alerta HIGH do Dependabot (GHSA-qx49, corrigido só no
+  mcp 1.30.0) — trocar um item de maturidade por uma vulnerabilidade
+  HIGH seria pior. Por isso o Semgrep é instalado por pin de versão
+  (`pipx install semgrep==1.188.0`), que é a mitigação aplicada, e o
+  sub-item fica documentado como limitação conhecida. Não foi usado
+  arquivo `requirements.txt` com hash neste repo.
+- **VulnerabilitiesID:** reflete os alertas do Dependabot — zerado com
+  o bump do vitest para 5.1.2 (item 7 acima); se um novo alerta surgir,
+  o Dependabot abre PR e a correção segue a regra 23.

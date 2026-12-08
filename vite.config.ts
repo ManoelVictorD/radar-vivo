@@ -10,8 +10,6 @@ export default defineConfig({
     // (lazy). 800 kB é o teto documentado — acima disso, o aviso volta.
     chunkSizeWarningLimit: 800,
   },
-  test: {
-    environment: 'node',
-    include: ['tests/**/*.test.ts'],
-  },
+  // Configuração de teste: ver vitest.config.ts (o Vitest 5 não aceita
+  // mais a chave `test` dentro do vite.config.ts).
 });
