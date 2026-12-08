@@ -17,7 +17,14 @@
 # verificados em 2026-12-08 (tags v6/v3/v5 resolvidas via git refs e
 # confirmadas em /commits/{sha}); upload-pages-artifact@v3 usa
 # internamente actions/upload-artifact@v4, que resolve para o mesmo
-# SHA já travado (ea165f8d...).
+# SHA já travado (ea165f8d...). CORREÇÃO 2026-12-08: o upload-pages-artifact
+# foi REMOVIDO do pages.yml — a action composta usa `@v4` (tag) na etapa
+# interna e o lockfile do Actions recusava o pin transitivo por tag (o job
+# de deploy falhava na inicialização com "lockfile missing pin for
+# actions/upload-artifact@v4"). O artefato agora é empacotado à mão (tar +
+# upload-artifact por SHA) no workflow; os refs de configure-pages e
+# deploy-pages usam a tag de release completa (v6.0.0 / v5.0.1), como no
+# notas-blindadas, em vez da tag majoritária (v6 / v5).
 version: 'v0.0.3'
 workflows:
     '.github/workflows/ci.yml':
@@ -37,7 +44,7 @@ workflows:
         - 'actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09'
         - 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020'
         - 'actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d'
-        - 'actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa'
+        - 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'
         - 'actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346'
 dependencies:
     'actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae':
@@ -61,7 +68,7 @@ dependencies:
         owner_id: 44036562
         repo_id: 197814629
     'actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d':
-        ref: 'v6'
+        ref: 'v6.0.0'
         commit: 'sha1-45bfe0192ca1faeb007ade9deae92b16b8254a0d'
         owner_id: 44036562
         repo_id: 513659658
@@ -71,7 +78,7 @@ dependencies:
         owner_id: 44036562
         repo_id: 476372928
     'actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346':
-        ref: 'v5'
+        ref: 'v5.0.1'
         commit: 'sha1-368f82528645a54fb793d4d04e342629a3f51346'
         owner_id: 44036562
         repo_id: 438112499
@@ -85,13 +92,6 @@ dependencies:
         commit: 'sha1-ea165f8d65b6e75b540449e92b4886f43607fa02'
         owner_id: 44036562
         repo_id: 192625955
-    'actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa':
-        ref: 'v3'
-        commit: 'sha1-56afc609e74202658d3ffba0e8f6dda462b719fa'
-        owner_id: 44036562
-        repo_id: 496012378
-        uses:
-            - 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'
     'aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514':
         ref: 'v0.2.6'
         commit: 'sha1-3fb12ec12f41e471780db15c232d5dd185dcb514'
