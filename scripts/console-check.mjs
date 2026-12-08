@@ -1,0 +1,371 @@
+// console-check.mjs — A39: console do navegador totalmente silencioso.
+//
+// Abre o site construído (servido localmente, ex.: `vite preview`) no
+// Chrome/Chromium pré-instalado, pilotado via CDP com o WebSocket nativo
+// do Node 24 — SEM nenhuma dependência nova (nada de Playwright/Puppeteer).
+// Captura TODAS as mensagens do console (console API, exceções não
+// tratadas e entradas do domínio Log — que incluem erros de rede e
+// avisos de CSP, como a diretiva ignorada via <meta> que originou o A39)
+// durante o carregamento + interação básica, e FALHA (exit 1) se houver
+// qualquer mensagem. Exit 0 só com 0 mensagens.
+//
+// Uso:
+//   node scripts/console-check.mjs [--url http://127.0.0.1:4173/radar-vivo/]
+//                                  [--chrome /caminho/do/chrome]
+//                                  [--settle-ms 5000]
+// O binário do Chrome pode vir de CHROME_PATH. Se nenhum Chrome/Chromium
+// pré-instalado existir, o script aborta com exit 2 e mensagem clara —
+// NÃO instala navegador nem dependência nenhuma (decisão do coordenador,
+// 08/12/2026: o `npm install playwright` travou o sankey-vivo num check
+// de segurança do sistema).
+import { spawn, execSync } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const DEFAULT_URL = 'http://127.0.0.1:4173/radar-vivo/';
+const DEFAULT_SETTLE_MS = 5000;
+const DEBUG_PORT = 9333;
+
+function parseArgs(argv) {
+  const out = { url: DEFAULT_URL, chrome: null, settleMs: DEFAULT_SETTLE_MS };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--url') out.url = argv[++i];
+    else if (argv[i] === '--chrome') out.chrome = argv[++i];
+    else if (argv[i] === '--settle-ms') out.settleMs = Number(argv[++i]);
+    else if (argv[i] === '--help' || argv[i] === '-h') {
+      console.log(
+        'Uso: node scripts/console-check.mjs [--url URL] [--chrome PATH] [--settle-ms MS]',
+      );
+      process.exit(0);
+    } else {
+      throw new Error(`argumento desconhecido: ${argv[i]}`);
+    }
+  }
+  if (!out.url || Number.isNaN(out.settleMs) || out.settleMs < 0) {
+    throw new Error('argumentos inválidos');
+  }
+  return out;
+}
+
+function findChrome(explicit) {
+  if (explicit) return explicit;
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  for (const name of [
+    'google-chrome-stable',
+    'google-chrome',
+    'chromium',
+    'chromium-browser',
+  ]) {
+    try {
+      const found = execSync(`command -v ${name}`, {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim();
+      if (found) return found;
+    } catch {
+      // tenta o próximo nome
+    }
+  }
+  return null;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitForEndpoint(port, timeoutMs = 30000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastError;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/json/version`);
+      if (res.ok) return await res.json();
+      lastError = new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      lastError = err;
+    }
+    await sleep(250);
+  }
+  throw new Error(
+    `endpoint DevTools não respondeu em 127.0.0.1:${port}: ${lastError?.message ?? lastError}`,
+  );
+}
+
+// Cliente CDP mínimo sobre o WebSocket nativo do Node 24.
+class Cdp {
+  constructor(ws) {
+    this.ws = ws;
+    this.nextId = 1;
+    this.pending = new Map();
+    this.handlers = new Map(); // method -> [fn]
+    this.sessionHandlers = new Map(); // sessionId -> Map(method -> [fn])
+    ws.addEventListener('message', (event) => {
+      let msg;
+      try {
+        msg = JSON.parse(event.data);
+      } catch {
+        return;
+      }
+      if (msg.id !== undefined && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(`CDP ${msg.error.code}: ${msg.error.message}`));
+        else resolve(msg.result ?? {});
+        return;
+      }
+      if (msg.method) {
+        const table = msg.sessionId
+          ? this.sessionHandlers.get(msg.sessionId)
+          : this.handlers;
+        for (const fn of table?.get(msg.method) ?? []) fn(msg.params ?? {});
+      }
+    });
+  }
+
+  send(method, params = {}, sessionId) {
+    const id = this.nextId++;
+    const payload = { id, method, params };
+    if (sessionId) payload.sessionId = sessionId;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify(payload));
+    });
+  }
+
+  on(method, fn, sessionId) {
+    const table = sessionId
+      ? (this.sessionHandlers.get(sessionId) ?? new Map())
+      : this.handlers;
+    if (sessionId && !this.sessionHandlers.has(sessionId)) {
+      this.sessionHandlers.set(sessionId, table);
+    }
+    if (!table.has(method)) table.set(method, []);
+    table.get(method).push(fn);
+  }
+
+  close() {
+    try {
+      this.ws.close();
+    } catch {
+      // já fechado
+    }
+  }
+}
+
+function argText(arg) {
+  if (arg === null || arg === undefined) return String(arg);
+  if (typeof arg.value !== 'undefined') {
+    if (typeof arg.value === 'string') return arg.value;
+    try {
+      return JSON.stringify(arg.value);
+    } catch {
+      return String(arg.value);
+    }
+  }
+  if (arg.description) return arg.description;
+  if (arg.preview?.description) return arg.preview.description;
+  return arg.type ?? 'unknown';
+}
+
+async function main() {
+  const { url, chrome: chromeFlag, settleMs } = parseArgs(process.argv.slice(2));
+  const chrome = findChrome(chromeFlag);
+  if (!chrome) {
+    console.error(
+      'ERRO: nenhum Chrome/Chromium pré-instalado encontrado (procurei CHROME_PATH, ' +
+        'google-chrome-stable, google-chrome, chromium, chromium-browser). ' +
+        'O check A39 exige o navegador do ambiente — nada foi instalado.',
+    );
+    process.exit(2);
+  }
+
+  const profileDir = await mkdtemp(join(tmpdir(), 'radar-vivo-console-check-'));
+  const isHeadlessShell = chrome.includes('headless-shell');
+  const chromeArgs = [
+    // o chrome-headless-shell já é headless por natureza; o Chrome
+    // completo precisa do flag explícito.
+    ...(isHeadlessShell ? [] : ['--headless=new']),
+    `--remote-debugging-port=${DEBUG_PORT}`,
+    '--no-sandbox',
+    '--disable-gpu',
+    '--no-first-run',
+    '--disable-extensions',
+    '--disable-dev-shm-usage',
+    `--user-data-dir=${profileDir}`,
+    '--window-size=1280,800',
+    'about:blank',
+  ];
+  const proc = spawn(chrome, chromeArgs, { stdio: 'ignore' });
+  let exitCode = 0;
+
+  try {
+    const version = await waitForEndpoint(DEBUG_PORT);
+    const ws = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      ws.addEventListener('open', resolve, { once: true });
+      ws.addEventListener('error', reject, { once: true });
+    });
+    const cdp = new Cdp(ws);
+    try {
+      const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+      const { sessionId } = await cdp.send('Target.attachToTarget', {
+        targetId,
+        flatten: true,
+      });
+
+      const messages = [];
+      const seen = new Set();
+      const record = (source, level, text, extra = '') => {
+        const key = `${level}\n${text}`;
+        if (seen.has(key)) return; // mesma mensagem chega por 2 domínios
+        seen.add(key);
+        messages.push({ source, level, text, extra });
+      };
+
+      cdp.on(
+        'Runtime.consoleAPICalled',
+        (p) => {
+          const text = (p.args ?? []).map(argText).join(' ');
+          record('console-api', p.type, text || '(chamada de console sem texto)');
+        },
+        sessionId,
+      );
+      cdp.on(
+        'Runtime.exceptionThrown',
+        (p) => {
+          const d = p.exceptionDetails ?? {};
+          const desc = d.exception?.description ?? d.text ?? 'exceção sem detalhe';
+          record('exception', 'error', desc.split('\n')[0], d.url ?? '');
+        },
+        sessionId,
+      );
+      cdp.on(
+        'Log.entryAdded',
+        (p) => {
+          const e = p.entry ?? {};
+          // O domínio Log inclui avisos de CSP, erros de rede e violações
+          // que também aparecem no console do DevTools — é o que garante
+          // que nada passe batido (ex.: diretiva ignorada via <meta>).
+          record(`log:${e.source ?? 'unknown'}`, e.level ?? 'info', e.text ?? '', e.url ?? '');
+        },
+        sessionId,
+      );
+
+      await cdp.send('Page.enable', {}, sessionId);
+      await cdp.send('Runtime.enable', {}, sessionId);
+      await cdp.send('Log.enable', {}, sessionId);
+
+      const loadFired = new Promise((resolve) => {
+        cdp.on('Page.loadEventFired', () => resolve(true), sessionId);
+      });
+      await cdp.send('Page.navigate', { url }, sessionId);
+      await Promise.race([
+        loadFired,
+        sleep(30000).then(() => {
+          throw new Error('timeout aguardando Page.loadEventFired (30 s)');
+        }),
+      ]);
+
+      // App montado? Sem o KPI no DOM, o silêncio não prova nada. O
+      // `load` dispara antes do React terminar de renderizar, então o
+      // check espera (poll) até 15 s pelo KPI. Usa textContent (não
+      // innerText): o CSS aplica text-transform: uppercase nos rótulos
+      // e o innerText devolve o texto transformado ("PEDIDOS / MIN").
+      const evalJs = async (expression) => {
+        const resp = await cdp.send(
+          'Runtime.evaluate',
+          { expression, awaitPromise: true, returnByValue: true },
+          sessionId,
+        );
+        if (resp.exceptionDetails) {
+          throw new Error(
+            `evaluate falhou: ${resp.exceptionDetails.text ?? 'erro desconhecido'}`,
+          );
+        }
+        return resp.result?.value;
+      };
+      let mounted = false;
+      for (let i = 0; i < 30 && !mounted; i++) {
+        mounted = await evalJs(
+          `document.body.textContent.includes('Pedidos / min') && ` +
+            `document.body.textContent.includes('DADOS SIMULADOS')`,
+        );
+        if (!mounted) await sleep(500);
+      }
+      if (!mounted) {
+        const debug = await evalJs(
+          `JSON.stringify({ title: document.title, text: document.body.innerText.slice(0, 300) })`,
+        );
+        throw new Error(
+          'app NÃO montou (KPI "Pedidos / min" ou selo "DADOS SIMULADOS" ausente do DOM após 15 s) — ' +
+            `o check não pode afirmar console silencioso sobre uma página que não carregou. DOM: ${debug}`,
+        );
+      }
+
+      // Deixa os ticks da simulação rodarem (o app atualiza a cada 2 s).
+      await sleep(settleMs);
+
+      // Interação básica (A39): pausar/retomar, trocar velocidade e foco,
+      // reiniciar a simulação — cada passo com pausa para o React reagir.
+      const interaction = await evalJs(`(async () => {
+        const out = [];
+        const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+        const clickByText = (text) => {
+          const el = [...document.querySelectorAll('button')].find((b) =>
+            b.textContent.includes(text),
+          );
+          if (!el) { out.push('ausente: botão "' + text + '"'); return false; }
+          el.click();
+          out.push('clique: "' + text + '"');
+          return true;
+        };
+        const setSelect = (id, label) => {
+          const sel = document.querySelector('#' + id);
+          if (!sel) { out.push('ausente: select #' + id); return false; }
+          const opt = [...sel.options].find((o) => o.value !== sel.value);
+          if (!opt) { out.push('sem alternativa: select #' + id); return false; }
+          sel.value = opt.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          out.push('select #' + id + ' -> ' + opt.value + ' (' + label + ')');
+          return true;
+        };
+        clickByText('Pausar simulação');
+        await sleepMs(1000);
+        clickByText('Retomar simulação');
+        await sleepMs(1000);
+        setSelect('speed', 'velocidade');
+        await sleepMs(1000);
+        setSelect('region', 'foco');
+        await sleepMs(1000);
+        clickByText('Reiniciar simulação');
+        await sleepMs(2000);
+        return out;
+      })()`);
+      for (const line of interaction ?? []) console.log(`  interação: ${line}`);
+
+      await sleep(2000); // última janela para mensagens tardias
+
+      console.log(`\nURL verificada: ${url}`);
+      console.log(`Mensagens no console: ${messages.length}`);
+      if (messages.length > 0) {
+        for (const m of messages) {
+          console.log(`  [${m.level}] (${m.source}) ${m.text}${m.extra ? ` — ${m.extra}` : ''}`);
+        }
+        console.log('\nA39 NÃO PASSA: o console tem que estar TOTALMENTE silencioso (zero mensagens).');
+        exitCode = 1;
+      } else {
+        console.log('A39 PASSA: console totalmente silencioso (0 mensagens).');
+      }
+    } finally {
+      cdp.close();
+    }
+  } finally {
+    proc.kill('SIGKILL');
+    await rm(profileDir, { recursive: true, force: true });
+  }
+  process.exit(exitCode);
+}
+
+main().catch((err) => {
+  console.error(`ERRO no check de console: ${err.message}`);
+  process.exit(2);
+});

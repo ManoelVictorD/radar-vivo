@@ -206,6 +206,48 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  console:
+    name: Console silencioso (A39)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24.22.3
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.22.3
+          cache: npm
+
+      - name: Instalar dependências (npm)
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # A39 — o console tem que estar TOTALMENTE silencioso (zero
+      # mensagens de qualquer nível). O script sobe o site construído e
+      # o abre no Chrome pré-instalado do runner, pilotado via CDP com
+      # o WebSocket nativo do Node 24 (scripts/console-check.mjs) — SEM
+      # dependência nova: o `npm install playwright` travou o
+      # sankey-vivo num check de segurança do sistema (08/12/2026), por
+      # isso a rota é o navegador do runner. Sem Chrome pré-instalado o
+      # script aborta com exit 2 e mensagem clara (nada é instalado).
+      # O preview liga em 127.0.0.1 explícito: o padrão `localhost` do
+      # Vite pode ligar só no IPv6 e o curl em 127.0.0.1 falha.
+      - name: Console silencioso (A39)
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/radar-preview.log 2>&1 &
+          PREVIEW_PID=$!
+          trap 'kill $PREVIEW_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null http://127.0.0.1:4173/radar-vivo/ && break
+            sleep 1
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:4173/radar-vivo/
+          node scripts/console-check.mjs --url http://127.0.0.1:4173/radar-vivo/
+
   zizmor:
     name: Zizmor (auditoria dos workflows)
     runs-on: ubuntu-latest

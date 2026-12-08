@@ -65,7 +65,7 @@ Ver [`docs/architecture.md`](docs/architecture.md) — método em 4 passos, deci
 
 - Sem segredo no código, sem `http://` fora de localhost, sem dado pessoal real.
 - CSP via `<meta>` (compensação do GitHub Pages — baseline A7); **nenhuma dependência externa em runtime** — tudo é empacotado via npm (sem CDN, sem SRI pendente).
-- CI com Gitleaks (histórico completo), `npm audit --audit-level=high`, Semgrep SAST com SARIF, Trivy, Scorecard, dependency review e Actions fixadas por SHA + `actions.lock`.
+- CI com Gitleaks (histórico completo), `npm audit --audit-level=high`, Semgrep SAST com SARIF, Trivy, Scorecard, dependency review, Actions fixadas por SHA + `actions.lock` e job `console` (A39: console totalmente silencioso, verificado em Chrome headless via CDP a cada push/PR — `scripts/console-check.mjs`).
 - Modelo de ameaça completo em [`THREAT-MODEL.md`](THREAT-MODEL.md); como reportar vulnerabilidade em [`SECURITY.md`](SECURITY.md).
 
 ## Roadmap

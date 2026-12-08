@@ -35,7 +35,7 @@ simplesmente não existe neste projeto.
 |---|---|
 | Cálculo | Motor puro e determinístico por semente; 96 testes automatizados (72 unitários + 23 de propriedade com fast-check, semente fixa + 1 de regressão), incluindo limites de KPI, teto de histórico/eventos, invariantes de região e validação fail-closed dos filtros (`src/lib/filters.ts` — velocidade/região/tipo forjados caem no padrão seguro) |
 | Entrada | Controles de lista fechada (pausa, velocidade, filtros) com validação fail-closed no código — `parseSpeed`/`parseRegionFilter`/`parseTypeFilter` só aceitam valores da lista permitida, resto cai no padrão (1x / todas / todos); mensagens da simulação nascem de templates internos e passam por `sanitizeText`; sem `eval`, sem `dangerouslySetInnerHTML` |
-| Navegador | CSP via `<meta>` (sem `frame-ancestors` — diretiva só por header; ver item 1); frame-buster em `src/main.tsx` como compensação anti-framing; React escapa texto por padrão; nenhuma dependência externa em runtime (tudo empacotado via npm — sem CDN, sem SRI pendente); console TOTALMENTE silencioso (A39 — 0 mensagens, verificado por leitura real em headless) |
+| Navegador | CSP via `<meta>` (sem `frame-ancestors` — diretiva só por header; ver item 1); frame-buster em `src/main.tsx` como compensação anti-framing; React escapa texto por padrão; nenhuma dependência externa em runtime (tudo empacotado via npm — sem CDN, sem SRI pendente); console TOTALMENTE silencioso (A39 — 0 mensagens, verificado por leitura real em headless e com gate no CI, job `console`) |
 | Dependências | Lockfile versionado; Dependabot (npm + Actions); `npm audit --audit-level=high` no CI (bloqueante); Trivy (HIGH/CRITICAL) no CI; Semgrep (SAST) no CI; ESLint + typecheck no CI |
 | Segredos | Nenhum segredo existe no projeto; Gitleaks com varredura de histórico completo no CI (bloqueante) |
 | Pipeline | CI com checkout de profundidade total (para o Gitleaks); Actions fixadas por SHA + `actions.lock`; deploy do Pages só via workflow com permissão mínima |
@@ -65,6 +65,16 @@ simplesmente não existe neste projeto.
    ANTES = 1 mensagem (frame-ancestors); DEPOIS = 0 mensagens, app
    montado; teste de framing (página-harness com iframe): o topo
    navegou para o app (buster funcionou) com 0 mensagens no console.
+   **Trava permanente (08/12/2026):** o job `console` do CI
+   (`Console silencioso (A39)`) roda `scripts/console-check.mjs` a
+   cada push/PR: sobe o build com `vite preview`, abre no Chrome
+   pré-instalado do runner pilotado via CDP (WebSocket nativo do Node
+   24, sem dependência nova — o `npm install playwright` travou o
+   sankey-vivo num check de segurança do sistema) e FALHA se houver
+   qualquer mensagem no console (console API, exceção ou entrada do
+   domínio Log, que inclui o aviso de diretiva CSP ignorada via
+   `<meta>`). A verificação manual virou gate automático e o job é
+   contexto exigido na proteção do `main`.
    O restante da CSP (default/script/style/img) continua valendo.
    Risco residual: iframe sandboxed sem `allow-top-navigation` impede
    a saída — o site não tem login nem ação que mude estado, então o
