@@ -4,8 +4,21 @@
 # Todas as Actions de terceiros são fixadas por SHA (baseline A17) —
 # verificados na API do GitHub em 2026-12-08:
 # - actions/configure-pages@v6 → 45bfe0192ca1faeb007ade9deae92b16b8254a0d
-# - actions/upload-pages-artifact@v3 → 56afc609e74202658d3ffba0e8f6dda462b719fa
+# - actions/upload-artifact@v4 → ea165f8d65b6e75b540449e92b4886f43607fa02
 # - actions/deploy-pages@v5 → 368f82528645a54fb793d4d04e342629a3f51346
+#
+# O artefato é empacotado à mão (tar + upload-artifact) em vez de usar
+# `actions/upload-pages-artifact@v3`: aquela é uma action composta cuja
+# etapa interna usa `actions/upload-artifact@v4` (tag, não SHA), e o
+# lockfile do Actions não aceita o pin transitivo por tag — o job de
+# deploy falhava na inicialização ("lockfile missing pin for
+# actions/upload-artifact@v4"). O tar abaixo é cópia literal do passo
+# "Archive artifact" dela (Linux), então o formato do artefato é o
+# mesmo que o deploy-pages espera.
+#
+# Permissões no nível do JOB (não do workflow): o zizmor barra
+# `pages: write` e `id-token: write` no nível do workflow
+# (excessive-permissions).
 name: Deploy GitHub Pages
 
 on:
@@ -15,8 +28,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -24,6 +35,9 @@ concurrency:
 
 jobs:
   build:
+    permissions:
+      contents: read
+      pages: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -36,11 +50,28 @@ jobs:
       - run: npm ci
       - run: npm run build
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+      - name: Empacotar artefato (tar)
+        shell: sh
+        run: |
+          tar \
+            --dereference --hard-dereference \
+            --directory dist \
+            -cvf "$RUNNER_TEMP/artifact.tar" \
+            --exclude=.git \
+            --exclude=.github \
+            .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          path: dist
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
 
   deploy:
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
