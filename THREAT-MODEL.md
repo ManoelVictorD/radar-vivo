@@ -35,7 +35,7 @@ simplesmente não existe neste projeto.
 |---|---|
 | Cálculo | Motor puro e determinístico por semente; 96 testes automatizados (72 unitários + 23 de propriedade com fast-check, semente fixa + 1 de regressão), incluindo limites de KPI, teto de histórico/eventos, invariantes de região e validação fail-closed dos filtros (`src/lib/filters.ts` — velocidade/região/tipo forjados caem no padrão seguro) |
 | Entrada | Controles de lista fechada (pausa, velocidade, filtros) com validação fail-closed no código — `parseSpeed`/`parseRegionFilter`/`parseTypeFilter` só aceitam valores da lista permitida, resto cai no padrão (1x / todas / todos); mensagens da simulação nascem de templates internos e passam por `sanitizeText`; sem `eval`, sem `dangerouslySetInnerHTML` |
-| Navegador | CSP via `<meta>`; React escapa texto por padrão; nenhuma dependência externa em runtime (tudo empacotado via npm — sem CDN, sem SRI pendente) |
+| Navegador | CSP via `<meta>` (sem `frame-ancestors` — diretiva só por header; ver item 1); frame-buster em `src/main.tsx` como compensação anti-framing; React escapa texto por padrão; nenhuma dependência externa em runtime (tudo empacotado via npm — sem CDN, sem SRI pendente); console TOTALMENTE silencioso (A39 — 0 mensagens, verificado por leitura real em headless) |
 | Dependências | Lockfile versionado; Dependabot (npm + Actions); `npm audit --audit-level=high` no CI (bloqueante); Trivy (HIGH/CRITICAL) no CI; Semgrep (SAST) no CI; ESLint + typecheck no CI |
 | Segredos | Nenhum segredo existe no projeto; Gitleaks com varredura de histórico completo no CI (bloqueante) |
 | Pipeline | CI com checkout de profundidade total (para o Gitleaks); Actions fixadas por SHA + `actions.lock`; deploy do Pages só via workflow com permissão mínima |
@@ -48,14 +48,27 @@ simplesmente não existe neste projeto.
 
 ## Riscos aceitos (registrados, não ignorados)
 
-1. **CSP via `<meta>` não aplica `frame-ancestors`.** O GitHub Pages não
-   permite headers próprios; a diretiva `frame-ancestors 'none'` na meta
-   é ignorada pelo navegador (aviso no console: "ignored when delivered
-   via a \<meta\> element"). O restante da CSP (default/script/style/img)
-   continua valendo. Mitigação: o site não tem conteúdo sensível nem
-   sessão — o risco de clickjacking aqui é exibir o painel dentro de um
-   iframe de terceiro, sem dado a roubar. Revisita: se o projeto ganhar
-   backend próprio, migrar a CSP para header.
+1. **CSP via `<meta>` não aplica `frame-ancestors` — RESOLVIDO (A39, 08/12/2026).**
+   O GitHub Pages não permite headers próprios; a diretiva
+   `frame-ancestors 'none'` na meta era ignorada pelo navegador (aviso
+   no console: "ignored when delivered via a \<meta\> element") — a
+   proteção estava declarada mas NÃO estava em efeito, e o console
+   exibia 1 mensagem informativa. **CORRIGIDO:** `frame-ancestors`
+   REMOVIDO da meta CSP (`index.html`) e a proteção foi compensada de
+   verdade com um frame-buster em JS — primeiras linhas de
+   `src/main.tsx` (nunca `<script>` inline: a CSP tem
+   `script-src 'self'` e o inline seria bloqueado): se a página estiver
+   num iframe, ela sai dele e assume o topo (`window.top.location =
+   window.self.location`, com try/catch para iframe sandboxed sem
+   `allow-top-navigation`, sem gerar erro no console). **Verificado:**
+   leitura real do console em headless (build servido localmente):
+   ANTES = 1 mensagem (frame-ancestors); DEPOIS = 0 mensagens, app
+   montado; teste de framing (página-harness com iframe): o topo
+   navegou para o app (buster funcionou) com 0 mensagens no console.
+   O restante da CSP (default/script/style/img) continua valendo.
+   Risco residual: iframe sandboxed sem `allow-top-navigation` impede
+   a saída — o site não tem login nem ação que mude estado, então o
+   pior caso é exibição embutida sem dado a roubar.
 2. **`style-src 'unsafe-inline'` na CSP.** O ECharts aplica estilos inline
    no contêiner do gráfico; sem `'unsafe-inline'`, os gráficos não
    renderizam. Nenhum dado de usuário passa por esses estilos (só

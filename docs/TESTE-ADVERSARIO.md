@@ -89,6 +89,25 @@ pessoal e sem persistência em nuvem. A superfície real é:
 | 40 | Dependência externa em runtime (CDN sem SRI)? | Não existe — tudo é empacotado via npm; CSP via `<meta>` (`default-src 'self'`); nenhuma dependência externa |
 | 41 | Entrada inconsistente (dado ausente/nulo/malformado) | Tratado — `clamp` com fallback, `sanitizeText` com não-string → `''`, parsers fail-closed (baseline A10) |
 
+## Console — A39 (verificação real em headless, 08/12/2026)
+
+Leitura real do console com o navegador headless (build servido
+localmente em `http://127.0.0.1:8902/radar-vivo/`, `--enable-logging=stderr`,
+`--virtual-time-budget=20000` — o app monta e os ticks rodam):
+
+| Momento | Mensagens no console |
+| ------- | -------------------- |
+| ANTES da correção | **1** — `The Content Security Policy directive 'frame-ancestors' is ignored when delivered via a <meta> element.` (informativa; a proteção estava declarada mas não estava em efeito) |
+| DEPOIS da correção | **0** — nenhuma mensagem de erro, warning, info ou log; app montado (KPI "Pedidos / min" e "SIMULADO" presentes no DOM) |
+
+Correção aplicada na mesma passada (regra 23): `frame-ancestors`
+removido da meta CSP (`index.html`) + frame-buster em JS como
+primeiras linhas de `src/main.tsx` (nunca `<script>` inline — a CSP
+tem `script-src 'self'`). Teste de framing: página-harness com
+`<iframe src="/radar-vivo/">` — o topo navegou para o app (buster
+funcionou) com **0 mensagens** no console. Detalhes no THREAT-MODEL,
+item 1.
+
 ## Vetores NÃO tentados nesta release (limitação registrada)
 
 - Teste de carga / DoS: o site é estático no GitHub Pages (a
