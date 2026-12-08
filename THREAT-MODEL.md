@@ -121,17 +121,30 @@ não ignorados:
   por testes de propriedade (fast-check) e teste adversário.
 - **CIIBestPracticesID:** o projeto não tem o selo de melhores práticas
   da OpenSSF (CII). Pode ser buscado no futuro; não bloqueia nada.
-- **PinnedDependenciesID — `pipCommand` (limitação conhecida):** o
-  Scorecard exige que comandos `pip install` sejam fixados por hash.
-  Hash pinning no PyPI é incompatível com os pins exatos do próprio
-  Semgrep: o semgrep 1.188.0 (o mais recente) exige `mcp==1.29.0`
-  exato, e um arquivo `requirements.txt` com hash fixando `mcp==1.29.0`
-  **cria** um alerta HIGH do Dependabot (GHSA-qx49, corrigido só no
-  mcp 1.30.0) — trocar um item de maturidade por uma vulnerabilidade
-  HIGH seria pior. Por isso o Semgrep é instalado por pin de versão
-  (`pipx install semgrep==1.188.0`), que é a mitigação aplicada, e o
-  sub-item fica documentado como limitação conhecida. Não foi usado
-  arquivo `requirements.txt` com hash neste repo.
+- **PinnedDependenciesID — `pipCommand` (resolvido, 08/12/2026):** o
+  workflow não tem mais nenhum comando `pip install` — o Semgrep é
+  instalado só via `pipx install semgrep==1.188.0` (pin de versão) e o
+  fallback `pip install` foi removido do `ci.yml`. Sem comando pip, o
+  sub-item não se aplica e o alerta do Scorecard fechou. (O porquê de
+  não usar `requirements.txt` com hash: o semgrep 1.188.0, o mais
+  recente, exige `mcp==1.29.0` exato, e fixar esse hash criaria um
+  alerta HIGH do Dependabot — GHSA-qx49, corrigido só no mcp 1.30.0.
+  Não foi usado arquivo `requirements.txt` com hash neste repo.)
 - **VulnerabilitiesID:** reflete os alertas do Dependabot — zerado com
   o bump do vitest para 5.1.2 (item 7 acima); se um novo alerta surgir,
   o Dependabot abre PR e a correção segue a regra 23.
+
+## A5 — secret scanning avançado (indisponível na conta pessoal)
+
+Os controles `secret_scanning_non_provider_patterns` e
+`secret_scanning_validity_checks` (baseline A5) **não existem para
+este repositório**: o GitHub só os oferece para repositórios de
+**organização** no plano Team com Secret Protection. Verificado em
+08/12/2026 por API (PATCH sem efeito) e pela interface web — as opções
+não aparecem nas configurações do repositório, porque a conta é
+pessoal. **Compensação vigente:** o Gitleaks roda no CI com varredura
+de histórico completo e cobre segredos genéricos (o que os padrões
+não-provedores cobririam); o secret scanning e o push protection do
+GitHub estão ativos. Ligar esses dois controles exigiria transferir o
+repositório para uma organização no GitHub Team (plano pago) — decisão
+do Manoel, não tomada aqui.
