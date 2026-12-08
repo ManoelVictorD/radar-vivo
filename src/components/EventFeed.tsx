@@ -1,8 +1,9 @@
 import { REGIONS } from '../lib/regions';
-import type { EventType, OpEvent, RegionId } from '../lib/types';
+import { parseRegionFilter, parseTypeFilter } from '../lib/filters';
+import type { RegionFilter, TypeFilter } from '../lib/filters';
+import type { EventType, OpEvent } from '../lib/types';
 
-export type RegionFilter = RegionId | 'todas';
-export type TypeFilter = EventType | 'todos';
+export type { RegionFilter, TypeFilter } from '../lib/filters';
 
 interface EventFeedProps {
   events: OpEvent[];
@@ -50,7 +51,7 @@ export default function EventFeed({
         <select
           id="feed-region"
           value={regionFilter}
-          onChange={(e) => onRegionFilter(e.target.value as RegionFilter)}
+          onChange={(e) => onRegionFilter(parseRegionFilter(e.target.value))}
         >
           <option value="todas">Todas as regiões</option>
           {REGIONS.map((r) => (
@@ -63,7 +64,7 @@ export default function EventFeed({
         <select
           id="feed-type"
           value={typeFilter}
-          onChange={(e) => onTypeFilter(e.target.value as TypeFilter)}
+          onChange={(e) => onTypeFilter(parseTypeFilter(e.target.value))}
         >
           <option value="todos">Todos os tipos</option>
           {(Object.keys(TYPE_LABEL) as EventType[]).map((t) => (

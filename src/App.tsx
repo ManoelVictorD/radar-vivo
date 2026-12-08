@@ -1,15 +1,17 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import AnomalyRadar from './components/AnomalyRadar';
-import EventFeed, { type RegionFilter, type TypeFilter } from './components/EventFeed';
+import EventFeed from './components/EventFeed';
 import KpiTile from './components/KpiTile';
 import { radarScores } from './lib/anomaly';
 import { formatClock } from './lib/format';
 import { KPI_DEFINITIONS, REGIONS, regionName } from './lib/regions';
 import { createInitialState, maxRegionActivity, tick } from './lib/simulation';
+import { parseRegionFilter, parseSpeed, SPEEDS } from './lib/filters';
+import type { RegionFilter } from './lib/filters';
+import type { TypeFilter } from './lib/filters';
 import type { SimState } from './lib/types';
 
 const DEFAULT_SEED = 20261208;
-const SPEEDS = [0.5, 1, 2, 4] as const;
 
 // O globo 3D (Three.js) é o chunk pesado — carrega sob demanda para o
 // primeiro paint não esperar por ele.
@@ -101,7 +103,7 @@ export default function App() {
           <select
             id="speed"
             value={speed}
-            onChange={(e) => setSpeed(Number(e.target.value))}
+            onChange={(e) => setSpeed(parseSpeed(e.target.value))}
           >
             {SPEEDS.map((s) => (
               <option key={s} value={s}>
@@ -115,7 +117,7 @@ export default function App() {
           <select
             id="region"
             value={regionFilter}
-            onChange={(e) => setRegionFilter(e.target.value as RegionFilter)}
+            onChange={(e) => setRegionFilter(parseRegionFilter(e.target.value))}
           >
             <option value="todas">Todas as regiões</option>
             {REGIONS.map((r) => (
