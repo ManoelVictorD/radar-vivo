@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Radar-vivo — torre de controle de operações em tempo real: KPIs com sparkline, stream de eventos ao vivo, radar de anomalias e globo 3D. Dados simulados de uma operação logística fictícia."
+    />
+    <meta name="theme-color" content="#0c1218" />
+    <!--
+      CSP de compensação (GitHub Pages não permite headers próprios —
+      baseline A7). Tudo é empacotado localmente: nenhum script, estilo,
+      fonte ou imagem externa. O 'unsafe-inline' em style-src existe
+      porque o ECharts aplica estilos inline no contêiner do gráfico;
+      nenhum dado de usuário passa por esses estilos.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    />
+    <title>Radar-vivo — Torre de controle de operações em tempo real</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
