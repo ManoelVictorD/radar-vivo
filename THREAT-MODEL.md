@@ -74,7 +74,18 @@ simplesmente não existe neste projeto.
    qualquer mensagem no console (console API, exceção ou entrada do
    domínio Log, que inclui o aviso de diretiva CSP ignorada via
    `<meta>`). A verificação manual virou gate automático e o job é
-   contexto exigido na proteção do `main`.
+   contexto exigido na proteção do `main`. **Primeira execução do job
+   (08/12/2026) pegou um bug real:** o site não tinha favicon e todo
+   navegador pedia `/favicon.ico`, recebia 404 e registrava erro no
+   console — corrigido com `public/favicon.svg` + `<link rel="icon">`
+   no `index.html` (o Vite rebasa para `/radar-vivo/favicon.svg` no
+   build). **Exclusão estreita documentada:** o runner não tem GPU e
+   o Chrome cai no SwiftShader, que emite avisos de renderização
+   (`software WebGL`, `GL Driver Message`) para qualquer página com
+   WebGL — nenhuma mudança no site os elimina e num navegador com GPU
+   eles nem existem. O script ignora SÓ entradas do domínio Log com
+   source `rendering` e esses textos, listando-as no log; todo o
+   resto continua falhando.
    O restante da CSP (default/script/style/img) continua valendo.
    Risco residual: iframe sandboxed sem `allow-top-navigation` impede
    a saída — o site não tem login nem ação que mude estado, então o

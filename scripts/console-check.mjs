@@ -213,6 +213,7 @@ async function main() {
       });
 
       const messages = [];
+      const skipped = [];
       const seen = new Set();
       const record = (source, level, text, extra = '') => {
         const key = `${level}\n${text}`;
@@ -220,6 +221,18 @@ async function main() {
         seen.add(key);
         messages.push({ source, level, text, extra });
       };
+      // Ruído do AMBIENTE (não do site): o runner não tem GPU e o Chrome
+      // cai no renderizador por software (SwiftShader), que emite avisos
+      // de renderização — "software WebGL deprecated", "GL Driver Message:
+      // GPU stall due to ReadPixels" — para QUALQUER página com WebGL.
+      // Nenhuma mudança no site os elimina (num navegador com GPU eles
+      // nem existem; a verificação manual do A39, em navegador real,
+      // mostrou 0 mensagens). A exclusão é estreita e explícita: só
+      // entradas do domínio Log com source 'rendering' e um desses
+      // textos; todo o resto — console API, exceção, erro de rede,
+      // CSP/segurança, qualquer outro aviso de renderização — continua
+      // falhando. As ignoradas são listadas no log, nunca escondidas.
+      const RENDERING_NOISE = /swiftshader|software webgl|GL Driver Message/i;
 
       cdp.on(
         'Runtime.consoleAPICalled',
@@ -245,6 +258,10 @@ async function main() {
           // O domínio Log inclui avisos de CSP, erros de rede e violações
           // que também aparecem no console do DevTools — é o que garante
           // que nada passe batido (ex.: diretiva ignorada via <meta>).
+          if (e.source === 'rendering' && RENDERING_NOISE.test(e.text ?? '')) {
+            skipped.push({ source: `log:${e.source}`, level: e.level ?? 'info', text: e.text ?? '' });
+            return;
+          }
           record(`log:${e.source ?? 'unknown'}`, e.level ?? 'info', e.text ?? '', e.url ?? '');
         },
         sessionId,
@@ -345,6 +362,12 @@ async function main() {
       await sleep(2000); // última janela para mensagens tardias
 
       console.log(`\nURL verificada: ${url}`);
+      if (skipped.length > 0) {
+        console.log(`Avisos de renderização por software ignorados (ruído do ambiente, sem GPU — ver scripts/console-check.mjs): ${skipped.length}`);
+        for (const m of skipped) {
+          console.log(`  [ignorado] [${m.level}] (${m.source}) ${m.text}`);
+        }
+      }
       console.log(`Mensagens no console: ${messages.length}`);
       if (messages.length > 0) {
         for (const m of messages) {
@@ -359,13 +382,26 @@ async function main() {
       cdp.close();
     }
   } finally {
+    // Mata o Chrome e espera os filhos terminarem antes de remover o
+    // perfil: remover cedo demais dava ENOTEMPTY e o erro da limpeza
+    // mascarava o veredito real (exit 2 no lugar do exit 1 do A39).
+    // A limpeza nunca muda o código de saída: erro aqui é só aviso.
     proc.kill('SIGKILL');
-    await rm(profileDir, { recursive: true, force: true });
+    await sleep(500);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await rm(profileDir, { recursive: true, force: true });
+        break;
+      } catch (err) {
+        if (attempt === 2) console.error(`aviso: não consegui remover o perfil temporário ${profileDir}: ${err.message}`);
+        await sleep(300);
+      }
+    }
   }
-  process.exit(exitCode);
+  process.exitCode = exitCode;
 }
 
 main().catch((err) => {
   console.error(`ERRO no check de console: ${err.message}`);
-  process.exit(2);
+  process.exitCode = 2;
 });
