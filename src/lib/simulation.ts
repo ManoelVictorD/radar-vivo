@@ -192,7 +192,7 @@ export function tick(prev: SimState): SimState {
   const count = intRange(rng, 1, 4);
   for (let i = 0; i < count; i++) {
     const regionId = weightedRegion(rng);
-    let type: EventType = 'pedido';
+    let type: EventType;
     const roll = rng();
     if (incident && regionId === incident.regionId && roll < 0.4) {
       type = incident.kind === 'falha de sistema' ? 'falha' : 'atraso';
