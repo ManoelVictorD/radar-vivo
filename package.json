@@ -7,7 +7,7 @@
   },
   "description": "Torre de controle de opera\u00e7\u00f5es em tempo real \u2014 KPIs com sparkline, stream de eventos ao vivo, radar de anomalias e globo 3D.",
   "devDependencies": {
-    "@eslint/js": "^9.39.2",
+    "@eslint/js": "^10.0.1",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@types/three": "^0.180.0",
