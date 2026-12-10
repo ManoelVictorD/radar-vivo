@@ -34,7 +34,7 @@ deploy é estático).
 
 ## Como rodar
 
-Pré-requisito: **Node ≥ 24.22.3** (o runtime com o patch de segurança vigente — baseline A32).
+Pré-requisito: **Node ≥ 24.24.0** (o runtime com o patch de segurança vigente — baseline A32).
 
 ```bash
 npm ci
