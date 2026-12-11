@@ -213,3 +213,10 @@ não-provedores cobririam); o secret scanning e o push protection do
 GitHub estão ativos. Ligar esses dois controles exigiria transferir o
 repositório para uma organização no GitHub Team (plano pago) — decisão
 do Manoel, não tomada aqui.
+
+## Canary token (A49)
+
+- **Status: PLANTADA 11/12/2026.** URL: http://canarytokens.com/static/4v6rwg0ckl5ci7qgo49u3p4yq/submit.aspx — alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial).
+- **Como foi plantada:** token do tipo URL gerado em canarytokens.org em 11/12/2026, com o memo `radar-vivo-readme`; URL colada no README (seção Segurança) e registrada aqui.
+- **Gatilho de revisita:** se o alerta não chegar num teste de disparo, revisar o token no canarytokens.org.
+- **NUNCA plantar canary do tipo credencial** (chave falsa): ela tripularia o A1 (Gitleaks) e enfraqueceria a detecção de segredos reais.

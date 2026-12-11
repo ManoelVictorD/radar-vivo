@@ -67,7 +67,7 @@ Ver [`docs/architecture.md`](docs/architecture.md) — método em 4 passos, deci
 - CSP via `<meta>` (compensação do GitHub Pages — baseline A7); **nenhuma dependência externa em runtime** — tudo é empacotado via npm (sem CDN, sem SRI pendente).
 - CI com Gitleaks (histórico completo), `npm audit --audit-level=high`, Semgrep SAST com SARIF, Trivy, Scorecard, dependency review, Actions fixadas por SHA + `actions.lock` e job `console` (A39: console totalmente silencioso, verificado em Chrome headless via CDP a cada push/PR — `scripts/console-check.mjs`).
 - Modelo de ameaça completo em [`THREAT-MODEL.md`](THREAT-MODEL.md); como reportar vulnerabilidade em [`SECURITY.md`](SECURITY.md).
-
+- **Canary token (A49):** tripwire de detecção — http://canarytokens.com/static/4v6rwg0ckl5ci7qgo49u3p4yq/submit.aspx — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor.
 ## Roadmap
 
 - **v1.1 — alertas configuráveis:** regras (ex.: "SLA < 90% por 1 min") com destaque persistente e registro de ocorrências.
