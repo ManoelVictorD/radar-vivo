@@ -37,7 +37,8 @@ export function stdDev(values: readonly number[], avg: number): number {
 
 /** z-score do valor atual contra a janela; null quando não calculável. */
 export function zScore(history: readonly number[], current: number): number | null {
-  const window = history.slice(-WINDOW);
+  if (!Number.isFinite(current)) return null;
+  const window = history.slice(-WINDOW).filter((v) => Number.isFinite(v));
   if (window.length < 8) return null;
   const avg = mean(window);
   const sd = stdDev(window, avg);
@@ -78,7 +79,7 @@ export interface DetectionInput {
 /** Avalia um KPI e devolve a anomalia, ou null quando está no padrão. */
 export function detectAnomaly(input: DetectionInput): Anomaly | null {
   const z = zScore(input.history, input.current);
-  if (z === null || Math.abs(z) < Z_THRESHOLD) return null;
+  if (z === null || !Number.isFinite(z) || Math.abs(z) < Z_THRESHOLD) return null;
   const score = zToScore(z);
   return {
     id: input.id,

@@ -33,9 +33,12 @@ const intlNum = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maxim
 /** Número com separador de milhar pt-BR (ex.: 1.234,5). */
 export function formatNumber(value: number, decimals = 0): string {
   if (!Number.isFinite(value)) return '—';
+  const d = Number.isFinite(decimals)
+    ? Math.min(6, Math.max(0, Math.floor(decimals)))
+    : 0;
   return new Intl.NumberFormat('pt-BR', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
   }).format(value);
 }
 
@@ -48,6 +51,7 @@ export function formatDeltaPct(value: number): string {
 
 /** Relógio HH:MM:SS a partir de segundos desde o início da simulação. */
 export function formatClock(simSecond: number): string {
+  if (!Number.isFinite(simSecond)) return '00:00:00';
   const total = Math.max(0, Math.floor(simSecond));
   const h = Math.floor(total / 3600) % 24;
   const m = Math.floor(total / 60) % 60;
@@ -71,5 +75,5 @@ export function sanitizeText(text: string, maxLength = 140): string {
       return code >= 0x20 && code !== 0x7f;
     })
     .join('');
-  return printable.replace(/[<>"'&]/g, '').slice(0, maxLength);
+  return [...printable.replace(/[<>"'&]/g, '')].slice(0, Math.max(0, maxLength)).join('');
 }
