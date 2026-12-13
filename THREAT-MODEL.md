@@ -216,7 +216,9 @@ do Manoel, não tomada aqui.
 
 ## Canary token (A49)
 
-- **Status: PLANTADA 11/12/2026.** URL: http://canarytokens.com/static/4v6rwg0ckl5ci7qgo49u3p4yq/submit.aspx — alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial).
+- **Status: PLANTADA 11/12/2026.** URL: https://canarytokens.com/static/4v6rwg0ckl5ci7qgo49u3p4yq/submit.aspx — alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial).
 - **Como foi plantada:** token do tipo URL gerado em canarytokens.org em 11/12/2026, com o memo `radar-vivo-readme`; URL colada no README (seção Segurança) e registrada aqui.
 - **Gatilho de revisita:** se o alerta não chegar num teste de disparo, revisar o token no canarytokens.org.
 - **NUNCA plantar canary do tipo credencial** (chave falsa): ela tripularia o A1 (Gitleaks) e enfraqueceria a detecção de segredos reais.
+
+- **A46 (fuzzing):** N/A registrado na auditoria integral de 13/12/2026 — dashboard de dado público embarcado; testes de propriedade com fast-check já rodam no CI (`npm test`), sem parser de entrada externa. Se entrar parser de arquivo, descompactação ou API com dado externo, o fuzzing em CI vira obrigatório na mesma passada.
