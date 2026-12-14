@@ -38,7 +38,7 @@ Pré-requisito: **Node ≥ 24.24.0** (o runtime com o patch de segurança vigent
 
 ```bash
 npm ci
-npm test        # 48 testes (Vitest)
+npm test        # 96 casos expandidos (Vitest; contagem estática 14/12/2026, it.each expandido)
 npm run lint
 npm run build
 npm run preview # abre em http://localhost:4173/radar-vivo/
@@ -78,3 +78,6 @@ Ver [`docs/architecture.md`](docs/architecture.md) — método em 4 passos, deci
 ## Licença
 
 MIT — ver [`LICENSE`](LICENSE).
+
+
+Matriz de camadas de testes (baseline A65): [docs/MATRIZ-TESTES.md](docs/MATRIZ-TESTES.md).
