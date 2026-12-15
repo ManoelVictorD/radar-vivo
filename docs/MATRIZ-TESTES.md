@@ -25,10 +25,10 @@ nomeado com dono e prazo. Camada com GAP não é conformidade declarada.
 | Segurança IAST | N/A | sem runtime instrumentável em produção (sem servidor hospedado próprio) |
 | SCA | evidência | SCA + Dependabot + SBOM no CI (A2/A25) |
 | Secret scan | evidência | Gitleaks + TruffleHog bloqueantes (A1/A42/A51) |
-| Fuzz | evidência | fuzz de parsers/entradas no CI (A46) |
+| Fuzz | N/A | sem parser de entrada não confiável (simulação/visualização com dado interno, sem arquivo nem API); a evidência real é property-based em tests/property.test.ts (fast-check) — corrigido em 15/12/2026, a matriz declarava fuzz no CI que não existia (A46/A65) |
 | Pentest | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
 | Mutação | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
-| Property-based | evidência | property-based na suíte |
+| Property-based | evidência | tests/property.test.ts (fast-check) na suíte |
 | Snapshot | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
 | Compatibilidade | evidência | matriz de versões no CI |
 | Dispositivo | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
