@@ -1,0 +1,33 @@
+# A46 — fuzzing em CI (fast-check, property-based): gera milhares de
+# entradas aleatorias e falha se parser/formatador quebrar ou sair da
+# allowlist. Harness em fuzz/ (sem sufixo .test — o npm test padrao nao
+# o pega); roda so aqui. fast-check e vitest ja sao devDependencies.
+name: fuzz
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 8 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      FUZZ_RUNS: '5000'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.24.0
+      - run: npm ci
+      - run: npx vitest run --config fuzz/vitest.fuzz.config.ts
