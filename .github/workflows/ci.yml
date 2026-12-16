@@ -47,7 +47,7 @@ jobs:
         run: npm run typecheck
 
       - name: Testes (Vitest)
-        run: npm test
+        run: npm run test:coverage
 
       - name: Build
         run: npm run build
@@ -283,3 +283,27 @@ jobs:
           inputs: .github/workflows/
           advanced-security: false
           online-audits: false
+
+  # Elevação onda 7 (16/12/2026, piso A83-A86): axe, regressão visual com
+  # baseline versionada, budget de performance e mutação dirigida — tudo
+  # ferramenta real que reprova, nunca menção.
+  elevacao:
+    name: elevação (axe + visual + performance + mutação)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.24.0
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Axe + visual-regression + performance budget (A84/A85/A86)
+        run: npm run test:ui
+      - name: Mutação dirigida (A83)
+        run: npm run test:mutation

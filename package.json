@@ -5,17 +5,22 @@
     "react-dom": "^18.3.1",
     "three": "^0.180.0"
   },
-  "description": "Torre de controle de opera\u00e7\u00f5es em tempo real \u2014 KPIs com sparkline, stream de eventos ao vivo, radar de anomalias e globo 3D.",
+  "description": "Torre de controle de operações em tempo real — KPIs com sparkline, stream de eventos ao vivo, radar de anomalias e globo 3D.",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/node": "24.10.1",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@types/three": "^0.180.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "axe-core": "4.14.1",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.0.1",
     "fast-check": "^4.11.0",
     "globals": "^16.5.0",
+    "playwright-core": "1.55.0",
+    "pngjs": "7.0.0",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.48.1",
     "vite": "^8.4.1",
@@ -38,7 +43,10 @@
     "check:console": "node scripts/console-check.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "test:coverage": "vitest run --coverage",
+    "test:mutation": "node scripts/mutation-check.mjs",
+    "test:ui": "node scripts/elevacao-ui.mjs"
   },
   "type": "module",
   "version": "1.0.0"
