@@ -153,7 +153,7 @@ simplesmente não existe neste projeto.
    (quem/contenção/prazos/comunicação/post-mortem). **Correção na
    mesma passada (regra 23):** o primeiro push (11e3d67) deixou o CI
    vermelho no job `Verificar actions.lock` — o `gh actions-lock
-   --verify` exige entrada no lockfile para TODO workflow, inclusive
+   --verify` exige entrada no lockfile para cada workflow, inclusive
    o uptime.yml, que não usa nenhuma Action. **CORRIGIDO:** entrada
    `'.github/workflows/uptime.yml': []` no `actions.lock` (lista vazia,
    formato idêntico ao gerado pelo `gh actions-lock`). Verificação do
