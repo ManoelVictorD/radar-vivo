@@ -14,6 +14,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 # Permissões mínimas no nível do workflow: as escritas vivem nos jobs
 # que precisam delas (zizmor: excessive-permissions quando ficam no topo).
@@ -38,7 +41,7 @@ jobs:
           cache: npm
 
       - name: Instalar dependências (npm)
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Lint (front-end)
         run: npm run lint
@@ -191,7 +194,7 @@ jobs:
           cache: npm
 
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Gerar SBOM (CycloneDX)
         run: npm sbom --sbom-format cyclonedx > sbom.cdx.json
@@ -239,7 +242,7 @@ jobs:
           cache: npm
 
       - name: Instalar dependências (npm)
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Build
         run: npm run build
@@ -301,7 +304,7 @@ jobs:
         with:
           node-version: 24.24.0
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build
       - name: Axe + visual-regression + performance budget (A84/A85/A86)
         run: npm run test:ui
