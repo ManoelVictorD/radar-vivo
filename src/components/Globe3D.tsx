@@ -251,5 +251,5 @@ export default function Globe3D({ activity }: Globe3DProps) {
     );
   }
 
-  return <div className="globe-wrap" ref={mountRef} aria-label="Globo 3D com atividade por região" />;
+  return <div className="globe-wrap" ref={mountRef} role="img" aria-label="Globo 3D com atividade por região" />;
 }

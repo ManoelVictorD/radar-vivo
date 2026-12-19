@@ -65,3 +65,25 @@ describe("elevação onda 7 — fronteira de anomalia", () => {
     expect(scoreToLevel(59)).toBe("moderada");
   });
 });
+
+// Regressao 2026-12-19 (AUD-04): axe serious aria-prohibited-attr nos
+// graficos (aria-label em div sem role) e scrollable-region-focusable na
+// lista de eventos no mobile; region moderate nos controles fora de
+// landmark. Grafico ganha role="img", lista rolavel ganha tabIndex e
+// nome, controles viram section com aria-label (region).
+describe("regressao aria-prohibited-attr e scrollable-region-focusable", () => {
+  it("globo e radar tem role img com o rotulo", () => {
+    const globo = readFileSync(join(RAIZ, "src/components/Globe3D.tsx"), "utf8");
+    const radar = readFileSync(join(RAIZ, "src/components/AnomalyRadar.tsx"), "utf8");
+    expect(globo).toContain('role="img" aria-label="Globo 3D com atividade por região"');
+    expect(radar).toContain('role="img" aria-label="Radar de anomalias por dimensão"');
+  });
+  it("lista de eventos rolavel e focavel com nome", () => {
+    const feed = readFileSync(join(RAIZ, "src/components/EventFeed.tsx"), "utf8");
+    expect(feed).toContain('className="event-list" tabIndex={0} aria-label=');
+  });
+  it("controles sao section com aria-label, dentro de landmark", () => {
+    const app = readFileSync(join(RAIZ, "src/App.tsx"), "utf8");
+    expect(app).toContain('<section className="panel controls" aria-label="Controles da simulação">');
+  });
+});

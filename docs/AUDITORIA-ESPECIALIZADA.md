@@ -45,3 +45,13 @@ parecidos e diferenciação em `docs/DESIGN.md`.
 2x
 4x, overflow 0px, erros de console 0. Captura pós-correção: desktop: overflow 0px, erros de console 0; tablet: overflow 0px, erros de console 0; mobile: overflow 0px, erros de console 0. |
 | AUD-08 Arsenal aplicado | PASSA | Cadeia referência→decisão→evidência em `docs/DESIGN.md` (baseline A92–A106, WCAG 2.2 AA, material do domínio; dashboard genérico rejeitado com motivo). |
+
+## Correção 2026-12-19: aria dos gráficos e lista rolável (AUD-04)
+
+HEAD base auditado: `d2e654eede30e7c5aa66f5fe44c60533fe592f58` (local igual ao remoto no início do trabalho).
+
+Erros: axe serious `aria-prohibited-attr` x2 nos 3 viewports (aria-label em div sem role no globo 3D e no radar de anomalias), serious `scrollable-region-focusable` x1 no mobile-390 (lista de eventos rolável não focável) e moderate `region` x1 (controles fora de landmark).
+
+Correção: globo e radar ganham `role="img"` com o rótulo existente; a lista de eventos ganha `tabIndex={0}` e nome acessível; os controles viram `section` com `aria-label`, ou seja, região nomeada dentro da estrutura de landmarks.
+
+Evidência: antes, axe ao vivo com as violações acima; depois, build local servido sem interceptação com axe zero nos 3 viewports (inclusive o moderate), console zero, CLS 0 e overflow horizontal 0. Capturas antes e depois olhadas: sem sobreposição, sem corte e sem texto fora de card. Testes de regressão nomeados pelos erros em `tests/elevação.test.ts`; suíte completa 108 passed.

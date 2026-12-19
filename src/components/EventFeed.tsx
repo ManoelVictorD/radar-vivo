@@ -86,7 +86,7 @@ export default function EventFeed({
           tick da simulação.
         </p>
       ) : (
-        <ul className="event-list" aria-live={paused ? 'off' : 'polite'}>
+        <ul className="event-list" tabIndex={0} aria-label="Eventos recentes da operação (lista rolável)" aria-live={paused ? 'off' : 'polite'}>
           {filtered.map((e) => (
             <li key={e.id} className={e.severity}>
               <span className="event-clock">{e.clock}</span>

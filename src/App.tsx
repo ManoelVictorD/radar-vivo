@@ -87,7 +87,7 @@ export default function App() {
         </div>
       </header>
 
-      <div className="panel controls" role="group" aria-label="Controles da simulação">
+      <section className="panel controls" aria-label="Controles da simulação">
         <div className="group">
           <button
             type="button"
@@ -137,7 +137,7 @@ export default function App() {
             Incidente: {state.incident.kind} em {regionName(state.incident.regionId)}
           </span>
         )}
-      </div>
+      </section>
 
       <main className="grid">
         <section className="panel span-kpis" aria-label="Indicadores principais">
