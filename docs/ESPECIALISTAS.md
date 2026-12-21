@@ -26,7 +26,7 @@ Identidade visual própria: grafite, verde-radar e ciano, mono de console. Domí
 | ESP-11 Segurança ofensiva | PASSA | adversarial/abuse cases (OWASP) | decisão aplicada ao domínio (radar/sala de controle em tempo real); evidência: testes adversariais/fuzz no CI |
 | ESP-12 Segurança defensiva/AppSec | PASSA | SAST/DAST/SCA/secret-scan (arsenal §4) | decisão aplicada ao domínio (radar/sala de controle em tempo real); evidência: CodeQL/ZAP/gitleaks/trivy/socket no CI |
 | ESP-13 Privacidade/LGPD | PASSA | minimização e base legal | decisão aplicada ao domínio (radar/sala de controle em tempo real); evidência: dado local/sem coleta ou consentimento registrado |
-| ESP-14 QA/testes | PASSA | matriz de camadas + antecipatórios A109 | decisão aplicada ao domínio (radar/sala de controle em tempo real); evidência: suíte + golden/combinatorial/metamórfico |
+| ESP-14 QA/testes | PASSA | PASSA | decisão aplicada ao domínio (radar/sala de controle em tempo real); evidência: suíte + golden/combinatorial/metamórfico. resolução ESP-14 2026-12-21: 6 linhas GAP da MATRIZ-TESTES fechadas (4 teste novo no CI, 0 evidência existente citada, 2 N/A por superfície); matriz sem GAP. |
 | ESP-15 Performance | PASSA | budget medido (ratchet) | decisão aplicada ao domínio (radar/sala de controle em tempo real); evidência: performance-budget/elevacao no CI |
 | ESP-16 Acessibilidade | PASSA | WCAG 2.1 AA, axe reprova critical/serious | decisão aplicada ao domínio (radar/sala de controle em tempo real); evidência: axe nos 3 viewports = 0 graves |
 | ESP-17 Código limpo/higiene | PASSA | A107 lint/format/type, sem monolito >800 | decisão aplicada ao domínio (radar/sala de controle em tempo real); evidência: lint+typecheck no CI |
