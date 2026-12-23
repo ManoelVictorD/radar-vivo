@@ -2,6 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { REGIONS } from '../lib/regions';
 import type { RegionActivity, RegionId } from '../lib/types';
+import {
+  MonitorQualidadeAdaptativa,
+  classificaGpuTier,
+  movimentoReduzido,
+  particulasDoTier,
+  perfilQualidadeAdaptativa,
+  pixelRatioDoTier,
+  sondaSinaisGpu,
+} from '../lib/gpu-quality';
 
 interface Globe3DProps {
   activity: RegionActivity;
@@ -18,15 +27,6 @@ export function latLonToVec3(lat: number, lon: number, r: number): THREE.Vector3
   );
 }
 
-/** Sonda WebGL com um canvas de teste — sem criar o renderer. */
-function isWebGLAvailable(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
 function activityColor(v: number): number {
   if (v >= 0.8) return 0xf87171; // vermelho — região sob pressão
   if (v >= 0.62) return 0xf59e0b; // âmbar — atenção
@@ -43,7 +43,10 @@ export default function Globe3D({ activity }: Globe3DProps) {
   const activityRef = useRef(activity);
   // A disponibilidade de WebGL é estado inicial (sondagem no primeiro
   // render), não efeito — o fallback aparece sem render em cascata.
-  const [webglError] = useState(() => !isWebGLAvailable());
+  // Tier de GPU medido (A169): sem WebGL, fallback em lista com as
+  // mesmas regioes e atividades do globo.
+  const [tierInicial] = useState(() => classificaGpuTier(sondaSinaisGpu()));
+  const [webglError, setWebglError] = useState(tierInicial === 'sem-webgl');
 
   // Mantém a ref com a atividade mais recente sem escrever nela no render.
   useEffect(() => {
@@ -54,16 +57,20 @@ export default function Globe3D({ activity }: Globe3DProps) {
     const mount = mountRef.current;
     if (!mount || webglError) return;
 
+    const perfil = perfilQualidadeAdaptativa(tierInicial);
+    const reduzido = movimentoReduzido();
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({ antialias: perfil.antialias, alpha: true });
     } catch {
-      // A sonda inicial já cobre o caso comum; se a criação falhar aqui,
-      // o globo fica vazio em vez de quebrar a página (o restante do
-      // painel continua funcionando).
+      // Falha de criacao: fallback visivel em lista, nunca tela vazia.
+      queueMicrotask(() => setWebglError(true));
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(pixelRatioDoTier(perfil, window.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = perfil.sombras;
+    const aoPerderContexto = () => setWebglError(true);
+    renderer.domElement.addEventListener('webglcontextlost', aoPerderContexto);
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     mount.appendChild(renderer.domElement);
 
@@ -82,12 +89,12 @@ export default function Globe3D({ activity }: Globe3DProps) {
 
     // Esfera base + grade (wireframe).
     const sphere = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 48, 48),
+      new THREE.SphereGeometry(1, perfil.segmentos, perfil.segmentos),
       new THREE.MeshBasicMaterial({ color: 0x16222e, transparent: true, opacity: 0.92 }),
     );
     globe.add(sphere);
     const wire = new THREE.Mesh(
-      new THREE.SphereGeometry(1.001, 24, 18),
+      new THREE.SphereGeometry(1.001, Math.max(12, perfil.segmentos / 2), Math.max(9, perfil.segmentos / 3)),
       new THREE.MeshBasicMaterial({
         color: 0x22d3ee,
         wireframe: true,
@@ -135,6 +142,7 @@ export default function Globe3D({ activity }: Globe3DProps) {
       new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(starPos, 3)),
       new THREE.PointsMaterial({ color: 0x9ca3af, size: 0.014, transparent: true, opacity: 0.7 }),
     );
+    stars.geometry.setDrawRange(0, particulasDoTier(420, perfil));
     scene.add(stars);
 
     // Pins por região + arcos a partir de São Paulo (hub central).
@@ -203,15 +211,26 @@ export default function Globe3D({ activity }: Globe3DProps) {
     ro.observe(mount);
 
     let raf = 0;
+    // Benchmark de frame time (A169): ajusta pixelRatio e estrelas.
+    const monitor = new MonitorQualidadeAdaptativa(tierInicial, (tier) => {
+      const novoPerfil = perfilQualidadeAdaptativa(tier);
+      renderer.setPixelRatio(pixelRatioDoTier(novoPerfil, window.devicePixelRatio || 1));
+      renderer.shadowMap.enabled = novoPerfil.sombras;
+      stars.geometry.setDrawRange(0, particulasDoTier(420, novoPerfil));
+    });
+    let ultimoFrame = performance.now();
     const animate = (): void => {
       raf = requestAnimationFrame(animate);
-      if (!dragging) targetRotY += 0.0016;
+      const agora = performance.now();
+      monitor.registrarFrame(agora - ultimoFrame);
+      ultimoFrame = agora;
+      if (!dragging && !reduzido && perfil.rotacaoAutomatica) targetRotY += 0.0016;
       globe.rotation.y += (targetRotY - globe.rotation.y) * 0.06;
       globe.rotation.x += (targetRotX - globe.rotation.x) * 0.06;
-      // Pins respiram com a atividade da região.
+      // Pins mostram a atividade da regiao (sem pulso se reduzido).
       for (const [id, pin] of pins) {
         const act = activityRef.current[id] ?? 0.5;
-        const scale = 0.8 + act * 1.1;
+        const scale = reduzido ? 1 : 0.8 + act * 1.1;
         pin.scale.setScalar(scale);
         (pin.material as THREE.MeshBasicMaterial).color.setHex(activityColor(act));
       }
@@ -221,6 +240,7 @@ export default function Globe3D({ activity }: Globe3DProps) {
 
     return () => {
       cancelAnimationFrame(raf);
+      renderer.domElement.removeEventListener('webglcontextlost', aoPerderContexto);
       ro.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onDown);
       renderer.domElement.removeEventListener('pointermove', onMove);
@@ -236,20 +256,29 @@ export default function Globe3D({ activity }: Globe3DProps) {
       renderer.dispose();
       mount.removeChild(renderer.domElement);
     };
-  }, [webglError]);
+  }, [webglError, tierInicial]);
 
   if (webglError) {
     return (
       <div className="globe-wrap">
-        <div className="globe-fallback">
+        <div className="globe-fallback" data-fallback-sem-webgl="true" data-gpu-tier={tierInicial}>
           <p>
-            O globo 3D precisa de WebGL, indisponível neste navegador. Os KPIs, o radar de
-            anomalias e o feed de eventos continuam funcionando normalmente.
+            O globo 3D precisa de WebGL, indisponível neste navegador. As mesmas regiões e
+            atividades do globo estão na lista abaixo, e os KPIs, o radar de anomalias e o
+            feed de eventos continuam funcionando normalmente.
           </p>
+          <ul>
+            {REGIONS.map((region) => (
+              <li key={region.id}>
+                {region.name} ({region.hub}): atividade de{' '}
+                {Math.round((activity[region.id] ?? 0.5) * 100)}%
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     );
   }
 
-  return <div className="globe-wrap" ref={mountRef} role="img" aria-label="Globo 3D com atividade por região" />;
+  return <div className="globe-wrap" ref={mountRef} data-gpu-tier={tierInicial} role="img" aria-label="Globo 3D com atividade por região" />;
 }
