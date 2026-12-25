@@ -9,6 +9,6 @@ describe('carga do globo', () => {
     expect(app).toContain('Carregando o globo 3D');
   });
   it('casca inicial nomeada', () => {
-    expect(index).toContain('RADAR VIVO, torre de controle');
+    expect(index).toContain('RADAR VIVO: torre de controle');
   });
 });
