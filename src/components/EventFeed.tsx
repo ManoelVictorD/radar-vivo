@@ -82,7 +82,7 @@ export default function EventFeed({
       </div>
       {filtered.length === 0 ? (
         <p className="empty-note">
-          Nenhum evento com esses filtros. Ajuste a região ou o tipo — ou aguarde o próximo
+          Nenhum evento com esses filtros. Ajuste a região ou o tipo, ou aguarde o próximo
           tick da simulação.
         </p>
       ) : (

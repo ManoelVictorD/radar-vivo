@@ -20,7 +20,7 @@ describe('formatBRL', () => {
   });
 
   it('valor inválido vira placeholder, não exceção', () => {
-    expect(formatBRL(NaN)).toBe('R$ —');
+    expect(formatBRL(NaN)).toBe('R$ -');
   });
 
   it('-0 não ganha sinal espúrio (regressão achada pelo teste de propriedade)', () => {
@@ -36,7 +36,7 @@ describe('formatNumber', () => {
   });
 
   it('valor inválido vira —', () => {
-    expect(formatNumber(NaN)).toBe('—');
+    expect(formatNumber(NaN)).toBe('-');
   });
 });
 

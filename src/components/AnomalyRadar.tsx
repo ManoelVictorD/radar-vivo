@@ -81,7 +81,7 @@ export default function AnomalyRadar({ scores, anomalies, anomaliesTotal }: Anom
     <div>
       <div className="radar-chart" ref={chartRef} role="img" aria-label="Radar de anomalias por dimensão" />
       <h2 style={{ marginTop: 12 }}>
-        <span className="accent">Anomalias ativas</span> — o que olhar primeiro
+        <span className="accent">Anomalias ativas</span>: o que olhar primeiro
       </h2>
       {anomalies.length === 0 ? (
         <p className="empty-note">

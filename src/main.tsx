@@ -28,7 +28,7 @@ import './index.css';
 
 const root = document.getElementById('root');
 if (!root) {
-  throw new Error('Elemento #root não encontrado — o HTML não carregou.');
+  throw new Error('Elemento #root não encontrado, o HTML não carregou.');
 }
 createRoot(root).render(
   <StrictMode>

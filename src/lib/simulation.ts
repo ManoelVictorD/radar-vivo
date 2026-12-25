@@ -31,28 +31,28 @@ import { MAX_ANOMALIES, MAX_EVENTS, MAX_HISTORY, TICK_SECONDS } from './types';
 const EVENT_TEMPLATES: Record<EventType, readonly string[]> = {
   pedido: [
     'Novo pedido #{id} registrado em {region}',
-    'Pedido #{id} confirmado — {region}',
+    'Pedido #{id} confirmado, {region}',
     'Lote de pedidos recebido em {region}',
   ],
   entrega: [
     'Entrega #{id} concluída em {region}',
     'Pedido #{id} entregue no prazo em {region}',
-    'Rota finalizada — {region}',
+    'Rota finalizada, {region}',
   ],
   atraso: [
-    'Atraso na rota de {region} — pedido #{id}',
+    'Atraso na rota de {region}, pedido #{id}',
     'Entrega #{id} fora da janela em {region}',
     'Congestionamento na rota de {region}',
   ],
   falha: [
     'Falha na leitura do pedido #{id} em {region}',
     'Tentativa de entrega sem sucesso em {region}',
-    'Divergência de endereço — pedido #{id} ({region})',
+    'Divergência de endereço, pedido #{id} ({region})',
   ],
   alerta: [
     'Volume acima do esperado em {region}',
     'CD de {region} operando perto do limite',
-    'SLA de {region} em queda — acompanhar',
+    'SLA de {region} em queda, acompanhar',
   ],
   recuperacao: [
     'SLA de {region} voltou ao padrão',
@@ -259,7 +259,7 @@ export function tick(prev: SimState): SimState {
       type: 'alerta',
       severity: 'critico',
       message: sanitizeText(
-        `Incidente: ${incident.kind} em ${regionName(incident.regionId)} — operação sob pressão`,
+        `Incidente: ${incident.kind} em ${regionName(incident.regionId)}, operação sob pressão`,
       ),
     });
   }

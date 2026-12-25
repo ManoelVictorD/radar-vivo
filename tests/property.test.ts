@@ -155,7 +155,7 @@ describe('format — propriedades', () => {
     );
   });
 
-  it('formatBRL: finito vira "R$ …"; não-finito vira "R$ —"', () => {
+  it('formatBRL: finito vira "R$ …"; não-finito vira "R$ -"', () => {
     fc.assert(
       fc.property(finiteDouble(-1e9, 1e9), (value) => {
         const out = formatBRL(value);
@@ -168,20 +168,20 @@ describe('format — propriedades', () => {
       }),
       { seed: SEED, numRuns: RUNS },
     );
-    expect(formatBRL(Number.NaN)).toBe('R$ —');
-    expect(formatBRL(Infinity)).toBe('R$ —');
+    expect(formatBRL(Number.NaN)).toBe('R$ -');
+    expect(formatBRL(Infinity)).toBe('R$ -');
   });
 
   it('formatNumber / formatDeltaPct: não-finito vira "—"; finito nunca vira "—"', () => {
     fc.assert(
       fc.property(finiteDouble(-1e6, 1e6), (value) => {
-        expect(formatNumber(value)).not.toBe('—');
-        expect(formatDeltaPct(value)).not.toBe('—');
+        expect(formatNumber(value)).not.toBe('-');
+        expect(formatDeltaPct(value)).not.toBe('-');
       }),
       { seed: SEED, numRuns: RUNS },
     );
-    expect(formatNumber(Number.NaN)).toBe('—');
-    expect(formatDeltaPct(Number.NaN)).toBe('—');
+    expect(formatNumber(Number.NaN)).toBe('-');
+    expect(formatDeltaPct(Number.NaN)).toBe('-');
   });
 
   it('formatClock sempre devolve HH:MM:SS válido', () => {

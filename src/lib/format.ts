@@ -22,7 +22,7 @@ const intlBRL = new Intl.NumberFormat('pt-BR', {
 
 /** R$ 18.400 (sem centavos — o painel mostra ordem de grandeza). */
 export function formatBRL(value: number): string {
-  if (!Number.isFinite(value)) return 'R$ —';
+  if (!Number.isFinite(value)) return 'R$ -';
   // -0 formataria como "-R$ 0" (sinal espúrio): normaliza para 0.
   const rounded = Math.round(value);
   return intlBRL.format(rounded === 0 ? 0 : rounded);
@@ -32,7 +32,7 @@ const intlNum = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maxim
 
 /** Número com separador de milhar pt-BR (ex.: 1.234,5). */
 export function formatNumber(value: number, decimals = 0): string {
-  if (!Number.isFinite(value)) return '—';
+  if (!Number.isFinite(value)) return '-';
   const d = Number.isFinite(decimals)
     ? Math.min(6, Math.max(0, Math.floor(decimals)))
     : 0;
@@ -44,7 +44,7 @@ export function formatNumber(value: number, decimals = 0): string {
 
 /** Percentual com sinal (ex.: +3,2% / −1,0%). */
 export function formatDeltaPct(value: number): string {
-  if (!Number.isFinite(value)) return '—';
+  if (!Number.isFinite(value)) return '-';
   const sign = value > 0 ? '+' : value < 0 ? '−' : '';
   return `${sign}${intlNum.format(Math.abs(value))}%`;
 }

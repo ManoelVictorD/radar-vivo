@@ -58,7 +58,7 @@ export default function App() {
   const statusText =
     state.anomalies.length === 0
       ? 'Operação dentro do padrão'
-      : `${state.anomalies.length} anomalia(s) ativa(s) — olhar o radar`;
+      : `${state.anomalies.length} anomalia(s) ativa(s), olhar o radar`;
 
   const reset = (): void => {
     const seed = Math.floor(Math.random() * 90000) + 10000;
@@ -72,8 +72,8 @@ export default function App() {
           <h1>
             Radar<span className="radar-dot">•</span>vivo
           </h1>
-          <p>Torre de controle de operações em tempo real — Vetor Logística (operação fictícia)</p>
-          <span className="sim-badge">DADOS SIMULADOS — NENHUM NÚMERO É REAL</span>
+          <p>Torre de controle de operações em tempo real, Vetor Logística (operação fictícia)</p>
+          <span className="sim-badge">DADOS SIMULADOS, NENHUM NÚMERO É REAL</span>
         </div>
         <div>
           <span className={`live-pill${running ? '' : ' paused'}`}>
@@ -142,7 +142,7 @@ export default function App() {
       <main className="grid">
         <section className="panel span-kpis" aria-label="Indicadores principais">
           <h2>
-            <span className="accent">●</span> Pulso da operação — {statusText}
+            <span className="accent">●</span> Pulso da operação: {statusText}
           </h2>
           <p className="hint">
             Atualiza a cada 2 segundos (em 1x). A variação é contra os últimos 20 segundos.
@@ -161,7 +161,7 @@ export default function App() {
 
         <section className="panel span-globe" aria-label="Globo de atividade por região">
           <h2>
-            <span className="accent">●</span> Atividade por região — globo 3D
+            <span className="accent">●</span> Atividade por região: globo 3D
           </h2>
           <p className="hint">
             Arraste para girar. O tamanho e a cor do pin mostram a pressão da região; os arcos
@@ -197,7 +197,7 @@ export default function App() {
             <span className="accent">●</span> Radar de anomalias
           </h2>
           <p className="hint">
-            Risco por dimensão (0–100) contra a linha de base do dia. Maior = mais anômalo.
+            Risco por dimensão (0 a 100) contra a linha de base do dia. Maior = mais anômalo.
           </p>
           <AnomalyRadar
             scores={scores}
@@ -211,7 +211,7 @@ export default function App() {
             <span className="accent">●</span> Eventos ao vivo
           </h2>
           <p className="hint">
-            O stream nasce do estado da operação — atraso, falha e alerta aparecem quando a
+            O stream nasce do estado da operação, atraso, falha e alerta aparecem quando a
             simulação degrada, não por sorteio solto.
           </p>
           <EventFeed
@@ -230,7 +230,7 @@ export default function App() {
         <p>
           <strong>Radar-vivo 1.0.0.</strong> Todos os dados são <strong>simulados</strong> de
           uma operação logística fictícia (Vetor Logística) e servem para demonstrar a torre de
-          controle — não representam nenhuma empresa real, nenhum pedido real e nenhum valor
+          controle, não representam nenhuma empresa real, nenhum pedido real e nenhum valor
           real. Nenhum dado sai do navegador; não há conta, servidor, analytics ou rastreador.
         </p>
         <p>
