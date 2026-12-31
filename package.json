@@ -2,7 +2,7 @@
   "dependencies": {
     "echarts": "^6.1.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "react-dom": "^19.3.1",
     "three": "^0.180.0"
   },
   "description": "Torre de controle de operações em tempo real — KPIs com sparkline, stream de eventos ao vivo, radar de anomalias e globo 3D.",
@@ -10,7 +10,7 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "24.10.1",
     "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.180.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "5.1.2",
