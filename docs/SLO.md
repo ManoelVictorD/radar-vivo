@@ -18,3 +18,13 @@ bem definida; detalhe interno sem sintoma vai para painel e
 registro de investigação, sem chamado por cada variação interna.
 Falha escondida por repetição automática conta como causa a
 investigar no sinal interno, mesmo com a tela ainda respondendo.
+
+## Quando chamar uma pessoa (ESP-20, 2027-01-01)
+
+A torre é simulação declarada, então o chamado só se justifica com
+o conjunto completo: a tela congela ou mostra número que parece real
+sem o selo de simulado, existe providência imediata ao alcance (pausar
+a simulação, reverter a entrega ou corrigir o gerador) e o impacto é
+perceptível para quem assiste, como decisão tomada sobre dado fictício
+tomado por verdade. Oscilação de latência do gerador, filtro vazio e
+alerta interno sem sintoma vão para registro e painel.

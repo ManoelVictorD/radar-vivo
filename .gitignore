@@ -18,3 +18,6 @@ Thumbs.db
 # Artefatos locais de verificação (nunca versionar)
 *.sarif
 sbom.cdx.json
+.env
+.env.*
+!.env.example

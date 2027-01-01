@@ -69,3 +69,29 @@ Veredito ESP-01: PASSA nesta passada, amarrado ao HEAD base `aaa6558d32c5` relid
 Base 215b99a1c4631dba23d8e3c34206224e53876d33. A operação é fictícia e declarada simulada, o que muda o risco: o perigo é alerta errado no painel, não dado real vazando.
 
 ESP-08 N/A, porque não há janela desktop: busquei Electron, Tauri e empacotamento próprio e só encontrei página web com globo e KPIs. ESP-09 N/A, porque nenhum sensor ou aparelho alimenta esta torre; os eventos nascem da simulação local. ESP-10 PASSA com caixa-preta no painel abrindo e no fluxo atualizando, e caixa-branca no z-score de cada KPI registrada em docs/SLO.md, chamado só para sintoma visível ou causa iminente nomeada. ESP-11 N/A, sem conta, cadastro ou recuperação de acesso em qualquer rota. ESP-12 PASSA pelo padrão TypeScript em docs/CODIFICACAO-SEGURA.md cobrado pelo ESLint versionado. ESP-13 N/A, pois número simulado de empresa inexistente não é dado pessoal e não há operador. ESP-14 PASSA no MC/DC de detectAnomaly em tests/a200-especialistas.test.ts: histórico curto, valor calmo e valor extremo mostram cada condição do alerta decidindo sozinha.
+
+## ESP-15 a ESP-21 (2027-01-01)
+
+| Disciplina | Veredito |
+|---|---|
+| ESP-15 performance | N/A |
+| ESP-16 acessibilidade | PASSA |
+| ESP-17 código limpo | PASSA |
+| ESP-18 documentação e DX | PASSA |
+| ESP-19 release e supply chain | PASSA |
+| ESP-20 observabilidade | PASSA |
+| ESP-21 dados, ML e IA | N/A |
+
+Performance, ESP-15, N/A: nenhum img de conteúdo na torre; o único img encontrado é payload adversarial dentro de teste de filtro, e raster de verdade é ícone e baseline visual, fora da página.
+
+Acessibilidade, ESP-16, PASSA conferida: vista única da torre de controle com título descritivo próprio; filtro de região, tipo e pausa do feed são controles da mesma tela, não vistas novas, e nenhum número simulado entra no título.
+
+Código limpo, ESP-17, PASSA aplicada: check-links declara o arquivo ilegível pulado; as capturas do console-check e do topo em iframe já carregavam justificativa no lugar e foram relidas uma a uma.
+
+Documentação, ESP-18, PASSA aplicada: .env.example novo com CHROME_PATH, ESP14_ROOT, FUZZ_RUNS e CI levantados do código; o .gitignore não protegia ambiente e passou a proteger .env e variantes com exceção do exemplo.
+
+Supply chain, ESP-19, PASSA conferida: dependency review em pull request com fail-on-severity high e action fixada por SHA completo no ci.yml.
+
+Observabilidade, ESP-20, PASSA aplicada: critério de chamado próprio da simulação no SLO, tela congelada ou número fictício parecendo real, com providência imediata e impacto visível, antes de chamar alguém.
+
+Dados e IA, ESP-21, N/A: a operação é gerador simulado com semente e regra de anomalia determinística; busca sem treino, inferência, embedding ou biblioteca de modelo, logo sem esquema de dados de modelo.
